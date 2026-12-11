@@ -8,6 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 
     <style>
+        /* Asegura impresión y exportación fiel de colores corporativos */
         * {
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
@@ -126,9 +127,7 @@
         <div class="max-w-[1640px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
             <!-- Marca y Autoría -->
             <div class="flex items-center gap-3">
-                <div class="flex items-center px-3 py-1.5 rounded-lg font-black tracking-wider text-xl shadow-xs text-white" style="background-color:#009944 !important;">
-                    <span class="px-1.5 py-0.5 rounded mr-1.5 text-sm font-extrabold text-white" style="background-color:#F37021 !important;">R</span>RANSA
-                </div>
+                <div id="header-brand-badge"></div>
                 <div>
                     <div class="flex items-center gap-2">
                         <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight">
@@ -335,14 +334,78 @@
         <button type="button" onclick="exitPresentation()" class="text-xs bg-rose-600 hover:bg-rose-700 px-3 py-1 rounded-full font-bold cursor-pointer">Salir (ESC)</button>
     </div>
 
-    <!-- MODAL: CONFIGURACIÓN GENERAL -->
+    <!-- MODAL: CONFIGURACIÓN GENERAL (INCLUYE CARPETA LOCAL DE TRABAJO Y LOGO OFICIAL RANSA) -->
     <div id="modal-config" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
             <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
                 <h3 class="font-bold text-base">Panel de Configuración de Presentación</h3>
                 <button type="button" onclick="closeModal('modal-config')" class="text-white/80 hover:text-white text-lg font-bold cursor-pointer">✕</button>
             </div>
             <div class="p-6 overflow-y-auto space-y-5">
+                <!-- Sección Carpeta Local de Trabajo y Logo Oficial de RANSA -->
+                <div class="bg-emerald-50/70 border border-emerald-200 rounded-xl p-4 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-xs font-extrabold text-[#006837] uppercase tracking-wider">Carpeta Local de Trabajo y Logo Oficial RANSA</h4>
+                        <span id="workspace-support-badge" class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-white border border-emerald-300 text-[#006837]">Verificando acceso a carpetas...</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="chooseWorkDirectory()" class="text-white text-xs font-bold px-3.5 py-2 rounded-lg cursor-pointer shadow-xs" style="background-color:#009944 !important;">
+                            Elegir Carpeta de Trabajo
+                        </button>
+                        <button type="button" onclick="createCaseSubfolder()" class="bg-white hover:bg-emerald-100 text-[#006837] border border-emerald-300 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">
+                            + Crear Carpeta Caso / Subcarpeta
+                        </button>
+                        <button type="button" onclick="refreshWorkspaceEntries()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">
+                            Actualizar Carpeta
+                        </button>
+                        <!-- Respaldo para selección de carpeta/archivos si el navegador no soporta showDirectoryPicker -->
+                        <label class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold px-3 py-2 rounded-lg cursor-pointer">
+                            Seleccionar Carpeta (Modo Compatible)
+                            <input type="file" webkitdirectory directory multiple onchange="handleFallbackDirectoryInput(this.files)" class="hidden">
+                        </label>
+                    </div>
+
+                    <div class="bg-white border border-emerald-200 rounded-lg p-3 space-y-2">
+                        <div class="flex items-center justify-between gap-2 text-xs">
+                            <span class="font-bold text-slate-700">Carpeta activa:</span>
+                            <span id="workspace-path-label" class="font-mono text-[11px] font-bold text-[#006837] truncate">Ninguna carpeta seleccionada</span>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                            <input type="text" id="new-subfolder-name" placeholder="Nombre de carpeta (ej. DELOSI, KENVUE, logo)" class="flex-1 min-w-[180px] text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-slate-50">
+                            <select id="workspace-folder-filter" onchange="renderWorkspaceBrowser()" class="text-xs font-bold border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                                <option value="__all__">Todas las carpetas</option>
+                            </select>
+                        </div>
+                        <div id="workspace-files-list" class="max-h-36 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg bg-slate-50/60">
+                            <p class="p-3 text-[11px] text-slate-400 text-center">Selecciona una carpeta local para organizar casos y elegir fotos o el logo oficial de RANSA.</p>
+                        </div>
+                    </div>
+
+                    <!-- Logo Oficial de RANSA -->
+                    <div class="bg-white border border-slate-200 rounded-lg p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3">
+                            <div id="official-logo-preview" class="w-16 h-12 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden flex-shrink-0">
+                                <span class="text-[10px] font-bold text-slate-400">Por defecto</span>
+                            </div>
+                            <div>
+                                <p class="text-xs font-extrabold text-slate-800">Logo Oficial de RANSA</p>
+                                <p id="official-logo-status" class="text-[11px] text-slate-500">Usando emblema corporativo predeterminado (R RANSA).</p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <label class="text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer" style="background-color:#F37021 !important;">
+                                Subir Logo desde PC
+                                <input type="file" accept="image/*" onchange="handleOfficialLogoFile(this.files[0])" class="hidden">
+                            </label>
+                            <button type="button" onclick="resetOfficialLogo()" class="text-xs text-slate-600 hover:text-rose-600 font-bold px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer">
+                                Restaurar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 1. Textos, Colores y Etiquetas -->
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                     <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">1. Textos, Colores y Etiquetas</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -379,6 +442,7 @@
                     </div>
                 </div>
 
+                <!-- 2. Láminas Visibles -->
                 <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
                     <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">2. Láminas Visibles</h4>
                     <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
@@ -458,7 +522,7 @@
                     <span class="block text-xs font-bold text-slate-700 mb-2">Agregar Nueva API Key</span>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         <input type="text" id="new-key-desc" placeholder="Descripción (ej. clave 3)" class="text-xs border border-slate-300 rounded-lg px-3 py-2">
-                        <input type="text" id="new-key-code" placeholder="Pegar código API Key (AIza... o AQ...)" class="sm:col-span-2 text-xs border border-slate-300 rounded-lg px-3 py-2 font-mono">
+                        <input type="text" id="new-key-code" placeholder="Pegar código API Key" class="sm:col-span-2 text-xs border border-slate-300 rounded-lg px-3 py-2 font-mono">
                     </div>
                     <button type="button" onclick="addNewApiKey()" class="mt-2 w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2 rounded-lg cursor-pointer">
                         + Añadir Clave
@@ -541,20 +605,34 @@
         </div>
     </div>
 
-    <!-- MODAL: EVIDENCIA FOTOGRÁFICA -->
+    <!-- MODAL: EVIDENCIA FOTOGRÁFICA (PERMITE SUBIR, PEGAR O ELEGIR DESDE CARPETA DE TRABAJO) -->
     <div id="modal-photo" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
             <div class="text-white px-5 py-3.5 flex items-center justify-between" style="background-color:#009944 !important;">
                 <h3 class="font-bold text-sm">Cargar Evidencia Fotográfica</h3>
                 <button type="button" onclick="closeModal('modal-photo')" class="text-white/80 hover:text-white font-bold cursor-pointer">✕</button>
             </div>
-            <div class="p-5 space-y-4">
+            <div class="p-5 overflow-y-auto space-y-4">
                 <p id="photo-modal-subtitle" class="text-xs text-slate-600 font-semibold"></p>
-                <div class="relative border-2 border-dashed border-slate-300 rounded-xl p-6 text-center bg-slate-50 hover:bg-slate-100 transition">
+                <div class="relative border-2 border-dashed border-slate-300 rounded-xl p-5 text-center bg-slate-50 hover:bg-slate-100 transition">
                     <input type="file" accept="image/*" onchange="handleEvidenceImageFile(this.files[0])" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                    <p class="text-xs font-bold text-slate-700 pointer-events-none">Haz clic para seleccionar una foto</p>
+                    <p class="text-xs font-bold text-slate-700 pointer-events-none">Haz clic para seleccionar una foto desde tu PC</p>
                     <p class="text-[11px] text-slate-500 mt-1 pointer-events-none">O presiona <kbd class="bg-white border px-1.5 py-0.5 rounded font-mono">Ctrl + V</kbd> para pegar captura</p>
                 </div>
+
+                <!-- Selector rápido desde Carpeta Local de Trabajo -->
+                <div class="border border-emerald-200 bg-emerald-50/50 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-[#006837]">Desde Carpeta de Trabajo</span>
+                        <button type="button" onclick="closeModal('modal-photo'); openModal('modal-config');" class="text-[11px] font-bold text-[#009944] hover:underline cursor-pointer">
+                            Gestionar carpeta →
+                        </button>
+                    </div>
+                    <div id="photo-modal-workspace-images" class="grid grid-cols-3 gap-2 max-h-36 overflow-y-auto">
+                        <p class="col-span-3 text-[11px] text-slate-400 text-center py-2">Elige una carpeta de trabajo en Configuración para ver sus fotos aquí.</p>
+                    </div>
+                </div>
+
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Etiqueta / Placa</label>
                     <input type="text" id="evidence-plate-input" oninput="updateEvidenceLabel(this.value)" placeholder="Placa: AZL-922" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2">
@@ -576,10 +654,9 @@
 
     <script>
         // =========================================================================
-        // ESTADO GLOBAL Y CONSTANTES
+        // ESTADO GLOBAL Y CONSTANTES (SIN SECRETOS CODIFICADOS EN FUENTE)
         // =========================================================================
         const SHEET_ID = '1xO1D5B78GZFIyH5jCp-pdHGgguO_EtRenW3Mq73hkqY';
-
         const DEFAULT_API_KEYS = [];
 
         const EXAMPLE_ACCOUNTS = [
@@ -810,8 +887,14 @@
             showPhotos: true,
             showEnd: true,
             engineMode: 'auto',
-            apiKeys: safeReadStorage('ransa_bpdt_keys_v8', DEFAULT_API_KEYS),
-            accounts: safeReadStorage('ransa_bpdt_accounts_v8', []),
+            apiKeys: safeReadStorage('ransa_bpdt_keys_v9', DEFAULT_API_KEYS),
+            accounts: safeReadStorage('ransa_bpdt_accounts_v9', []),
+            officialLogoUrl: '',
+            officialLogoName: '',
+            dirHandle: null,
+            workspacePath: '',
+            workspaceFolders: [],
+            workspaceFiles: [],
             fileQueue: [],
             dragIndex: null,
             currentSlide: 0,
@@ -864,6 +947,8 @@
             const el = document.getElementById(id);
             if (el) el.classList.remove('hidden');
             if (id === 'modal-apikeys') renderApiKeysList();
+            if (id === 'modal-config') updateWorkspaceUI();
+            if (id === 'modal-photo') renderPhotoModalWorkspaceImages();
         }
 
         function closeModal(id) {
@@ -894,6 +979,331 @@
                 text = words.length ? words[words.length - 1] : 'CUENTA';
             }
             return text.toUpperCase();
+        }
+
+        // =========================================================================
+        // CARPETA LOCAL DE TRABAJO (FILE SYSTEM ACCESS API + RESPALDO) Y LOGO RANSA
+        // =========================================================================
+        function supportsDirectoryPicker() {
+            return typeof window.showDirectoryPicker === 'function';
+        }
+
+        function updateWorkspaceUI() {
+            const badge = document.getElementById('workspace-support-badge');
+            const pathEl = document.getElementById('workspace-path-label');
+            if (badge) {
+                badge.textContent = supportsDirectoryPicker()
+                    ? 'File System Access Activo'
+                    : 'Modo Compatible Navegador';
+            }
+            if (pathEl) {
+                pathEl.textContent = state.workspacePath || 'Ninguna carpeta seleccionada';
+            }
+            renderLogoPreviewBox();
+            renderWorkspaceBrowser();
+        }
+
+        async function chooseWorkDirectory() {
+            if (!supportsDirectoryPicker()) {
+                showToast('Tu navegador no soporta selector nativo de carpetas; usa "Seleccionar Carpeta (Modo Compatible)".', 'info');
+                return;
+            }
+            try {
+                const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+                state.dirHandle = handle;
+                state.workspacePath = handle.name;
+                await refreshWorkspaceEntries();
+                showToast(`Carpeta de trabajo seleccionada: ${handle.name}`);
+            } catch (err) {
+                if (err && err.name !== 'AbortError') {
+                    showToast('No se pudo abrir la carpeta de trabajo.', 'error');
+                }
+            }
+        }
+
+        async function createCaseSubfolder() {
+            const input = document.getElementById('new-subfolder-name');
+            const rawFolder = (input ? input.value : '').trim();
+            if (!rawFolder) {
+                showToast('Escribe un nombre de carpeta o caso (ej. DELOSI o logo).', 'error');
+                return;
+            }
+            const safeName = rawFolder.replace(/[\\/:*?"<>|]+/g, '_');
+
+            if (state.dirHandle && typeof state.dirHandle.getDirectoryHandle === 'function') {
+                try {
+                    await state.dirHandle.getDirectoryHandle(safeName, { create: true });
+                    if (input) input.value = '';
+                    await refreshWorkspaceEntries();
+                    showToast(`Carpeta "${safeName}" creada en ${state.workspacePath}.`);
+                    return;
+                } catch (err) {
+                    console.warn('Error creando subcarpeta nativa:', err);
+                }
+            }
+
+            if (!state.workspaceFolders.includes(safeName)) {
+                state.workspaceFolders.push(safeName);
+            }
+            if (input) input.value = '';
+            renderWorkspaceBrowser();
+            showToast(`Carpeta "${safeName}" registrada en el espacio de trabajo.`);
+        }
+
+        async function refreshWorkspaceEntries() {
+            if (!state.dirHandle) {
+                renderWorkspaceBrowser();
+                return;
+            }
+            const folders = [];
+            const files = [];
+
+            async function scanDir(dirHandle, prefix = '') {
+                for await (const [name, entry] of dirHandle.entries()) {
+                    const relPath = prefix ? `${prefix}/${name}` : name;
+                    if (entry.kind === 'directory') {
+                        folders.push(relPath);
+                        await scanDir(entry, relPath);
+                    } else if (entry.kind === 'file') {
+                        const isImage = /\.(png|jpe?g|webp|gif|svg)$/i.test(name) || (entry.type && entry.type.startsWith('image/'));
+                        if (isImage) {
+                            files.push({
+                                name,
+                                folder: prefix || 'Raíz',
+                                relPath,
+                                handle: entry,
+                                fileObj: null,
+                                dataUrl: ''
+                            });
+                        }
+                    }
+                }
+            }
+
+            try {
+                await scanDir(state.dirHandle, '');
+                state.workspaceFolders = folders.sort();
+                state.workspaceFiles = files;
+                renderWorkspaceBrowser();
+            } catch (err) {
+                console.warn('Error escaneando carpeta:', err);
+            }
+        }
+
+        function handleFallbackDirectoryInput(fileList) {
+            if (!fileList || !fileList.length) return;
+            const folderSet = new Set(state.workspaceFolders);
+            const imgFiles = [];
+            let rootName = '';
+
+            Array.from(fileList).forEach(f => {
+                const parts = (f.webkitRelativePath || f.name).split('/');
+                if (!rootName && parts.length > 1) rootName = parts[0];
+                const folder = parts.length > 2 ? parts.slice(1, -1).join('/') : 'Raíz';
+                if (parts.length > 2) folderSet.add(folder);
+                if (f.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|svg)$/i.test(f.name)) {
+                    imgFiles.push({
+                        name: f.name,
+                        folder,
+                        relPath: f.webkitRelativePath || f.name,
+                        handle: null,
+                        fileObj: f,
+                        dataUrl: ''
+                    });
+                }
+            });
+
+            state.dirHandle = null;
+            state.workspacePath = rootName || 'Carpeta Seleccionada';
+            state.workspaceFolders = Array.from(folderSet).sort();
+            state.workspaceFiles = imgFiles;
+            updateWorkspaceUI();
+            showToast(`Cargadas ${imgFiles.length} imagen(es) desde "${state.workspacePath}".`);
+        }
+
+        async function getWorkspaceFileDataUrl(item) {
+            if (item.dataUrl) return item.dataUrl;
+            let file = item.fileObj;
+            if (!file && item.handle && typeof item.handle.getFile === 'function') {
+                file = await item.handle.getFile();
+            }
+            if (!file) return '';
+            return new Promise((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    item.dataUrl = reader.result;
+                    resolve(reader.result);
+                };
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderWorkspaceBrowser() {
+            const folderSelect = document.getElementById('workspace-folder-filter');
+            const listEl = document.getElementById('workspace-files-list');
+            if (!folderSelect || !listEl) return;
+
+            const currentFilter = folderSelect.value || '__all__';
+            folderSelect.innerHTML = `<option value="__all__">Todas las carpetas</option><option value="Raíz">Raíz</option>` +
+                state.workspaceFolders.map(f => `<option value="${f}">${f}</option>`).join('');
+            if ([...folderSelect.options].some(o => o.value === currentFilter)) {
+                folderSelect.value = currentFilter;
+            }
+
+            const filtered = state.workspaceFiles.filter(f =>
+                folderSelect.value === '__all__' || f.folder === folderSelect.value
+            );
+
+            if (!state.workspacePath && state.workspaceFolders.length === 0) {
+                listEl.innerHTML = `<p class="p-3 text-[11px] text-slate-400 text-center">Selecciona una carpeta local para organizar casos y elegir fotos o el logo oficial de RANSA.</p>`;
+                return;
+            }
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<p class="p-3 text-[11px] text-slate-500 text-center">Carpetas listas (${state.workspaceFolders.length}). No hay imágenes en esta vista.</p>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.slice(0, 25).map((item, i) => `
+                <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 text-[11px] bg-white">
+                    <div class="min-w-0">
+                        <span class="font-bold text-slate-800 truncate block">${item.name}</span>
+                        <span class="text-[10px] text-slate-400">${item.folder}</span>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <button type="button" onclick="applyWorkspaceImageAsLogo(${i})" class="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold px-2 py-1 rounded cursor-pointer">
+                            Usar como Logo
+                        </button>
+                        <button type="button" onclick="applyWorkspaceImageToCurrentTarget(${i})" class="bg-emerald-100 hover:bg-emerald-200 text-[#006837] font-bold px-2 py-1 rounded cursor-pointer">
+                            Asignar Foto
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function applyWorkspaceImageAsLogo(idx) {
+            const item = state.workspaceFiles[idx];
+            if (!item) return;
+            const url = await getWorkspaceFileDataUrl(item);
+            if (!url) return;
+            state.officialLogoUrl = url;
+            state.officialLogoName = item.name;
+            renderLogoPreviewBox();
+            renderBrandAndSlides();
+            showToast(`Logo oficial actualizado desde carpeta: ${item.name}`);
+        }
+
+        async function applyWorkspaceImageToCurrentTarget(idx) {
+            const item = state.workspaceFiles[idx];
+            if (!item) return;
+            const url = await getWorkspaceFileDataUrl(item);
+            if (!url) return;
+
+            if (state.photoTarget) {
+                const { accId, obsIdx, photoIdx } = state.photoTarget;
+                const acc = state.accounts.find(a => a.id === accId);
+                if (acc?.observations?.[obsIdx]?.photos?.[photoIdx]) {
+                    acc.observations[obsIdx].photos[photoIdx].url = url;
+                    safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
+                    renderSlides();
+                    closeModal('modal-photo');
+                    showToast(`Foto "${item.name}" asignada a la evidencia.`);
+                    return;
+                }
+            }
+
+            if (state.accounts.length > 0) {
+                const firstAccWithObs = state.accounts.find(a => a.observations && a.observations.length > 0 && a.observations[0].photos && a.observations[0].photos.length > 0);
+                if (firstAccWithObs) {
+                    const emptySlot = firstAccWithObs.observations[0].photos.find(p => !p.url) || firstAccWithObs.observations[0].photos[0];
+                    emptySlot.url = url;
+                    safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
+                    renderSlides();
+                    showToast(`Foto "${item.name}" asignada a ${firstAccWithObs.name}.`);
+                    return;
+                }
+            }
+            showToast('Abre una ranura de evidencia o crea una cuenta con observación primero.', 'info');
+        }
+
+        function handleOfficialLogoFile(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                state.officialLogoUrl = reader.result;
+                state.officialLogoName = file.name;
+                renderLogoPreviewBox();
+                renderBrandAndSlides();
+                showToast(`Logo oficial de RANSA cargado (${file.name}).`);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function resetOfficialLogo() {
+            state.officialLogoUrl = '';
+            state.officialLogoName = '';
+            renderLogoPreviewBox();
+            renderBrandAndSlides();
+            showToast('Logo oficial restaurado al emblema predeterminado.', 'info');
+        }
+
+        function renderLogoPreviewBox() {
+            const box = document.getElementById('official-logo-preview');
+            const status = document.getElementById('official-logo-status');
+            if (!box || !status) return;
+            if (state.officialLogoUrl) {
+                box.innerHTML = `<img src="${state.officialLogoUrl}" alt="Logo RANSA" class="max-h-10 max-w-14 object-contain">`;
+                status.textContent = `Logo activo: ${state.officialLogoName || 'Imagen personalizada'}`;
+            } else {
+                box.innerHTML = `<span class="px-1.5 py-0.5 rounded text-white text-xs font-black" style="background-color:#009944;">R</span>`;
+                status.textContent = 'Usando emblema corporativo predeterminado (R RANSA).';
+            }
+        }
+
+        async function renderPhotoModalWorkspaceImages() {
+            const container = document.getElementById('photo-modal-workspace-images');
+            if (!container) return;
+            if (!state.workspaceFiles.length) {
+                container.innerHTML = `<p class="col-span-3 text-[11px] text-slate-400 text-center py-2">Elige una carpeta de trabajo en Configuración para ver sus fotos aquí.</p>`;
+                return;
+            }
+            const items = state.workspaceFiles.slice(0, 9);
+            const thumbs = await Promise.all(items.map(async (it) => ({
+                name: it.name,
+                url: await getWorkspaceFileDataUrl(it)
+            })));
+            container.innerHTML = thumbs.map((t, idx) => `
+                <button type="button" onclick="applyWorkspaceImageToCurrentTarget(${idx})" class="border border-slate-200 hover:border-[#009944] rounded-lg p-1 bg-white flex flex-col items-center gap-1 cursor-pointer">
+                    ${t.url ? `<img src="${t.url}" alt="${t.name}" class="h-14 w-full object-cover rounded">` : `<div class="h-14 w-full bg-slate-100 rounded"></div>`}
+                    <span class="text-[10px] font-semibold text-slate-700 truncate w-full">${t.name}</span>
+                </button>
+            `).join('');
+        }
+
+        function renderHeaderBrandBadge() {
+            const el = document.getElementById('header-brand-badge');
+            if (!el) return;
+            const brandGreen = state.primaryColor || '#009944';
+            if (state.officialLogoUrl) {
+                el.innerHTML = `
+                    <div class="flex items-center gap-2 px-2.5 py-1 rounded-lg border border-slate-200 bg-white shadow-2xs">
+                        <img src="${state.officialLogoUrl}" alt="Logo RANSA" class="h-8 w-auto max-w-[110px] object-contain">
+                    </div>
+                `;
+            } else {
+                el.innerHTML = `
+                    <div class="flex items-center px-3 py-1.5 rounded-lg font-black tracking-wider text-xl shadow-xs text-white" style="background-color:${brandGreen} !important;">
+                        <span class="px-1.5 py-0.5 rounded mr-1.5 text-sm font-extrabold text-white" style="background-color:#F37021 !important;">R</span>RANSA
+                    </div>
+                `;
+            }
+        }
+
+        function renderBrandAndSlides() {
+            renderHeaderBrandBadge();
+            renderSlides();
         }
 
         // =========================================================================
@@ -938,7 +1348,7 @@
                 }
 
                 renderFileQueue();
-                safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+                safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
                 renderAccountsList();
                 renderSlides();
             }
@@ -1294,15 +1704,15 @@
                     renderApiKeysList();
                     showToast(`Sincronizadas ${parsed.length} clave(s) desde Excel.`);
                 } else {
-                    showToast('Se mantuvieron las claves actuales.', 'info');
+                    showToast('No se encontraron nuevas claves en la hoja.', 'info');
                 }
             } catch (err) {
-                showToast('Usando claves precargadas localmente.', 'info');
+                showToast('No se pudo conectar con la hoja; agrega tu clave manualmente.', 'info');
             }
         }
 
         function saveApiKeys() {
-            safeWriteStorage('ransa_bpdt_keys_v8', state.apiKeys);
+            safeWriteStorage('ransa_bpdt_keys_v9', state.apiKeys);
             updateApiKeyBadge();
         }
 
@@ -1316,6 +1726,10 @@
         function renderApiKeysList() {
             const container = document.getElementById('apikeys-list-container');
             if (!container) return;
+            if (!state.apiKeys.length) {
+                container.innerHTML = `<p class="text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-xl p-3 text-center">Sin claves registradas. Se usará el Extractor Local PDF.js o puedes añadir una clave abajo.</p>`;
+                return;
+            }
             container.innerHTML = state.apiKeys.map((k, idx) => `
                 <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs">
                     <div class="min-w-0">
@@ -1325,7 +1739,7 @@
                                 ${k.status === 'exhausted' ? 'Sin cuota / Error' : 'Disponible'}
                             </span>
                         </div>
-                        <p class="font-mono text-[11px] text-slate-500 truncate mt-0.5">${k.codigo.slice(0, 14)}••••••••${k.codigo.slice(-6)}</p>
+                        <p class="font-mono text-[11px] text-slate-500 truncate mt-0.5">${k.codigo.slice(0, 10)}••••••••${k.codigo.slice(-4)}</p>
                     </div>
                     <button type="button" onclick="deleteApiKey(${idx})" class="text-rose-600 hover:underline font-bold text-[11px] cursor-pointer">Eliminar</button>
                 </div>
@@ -1429,7 +1843,7 @@
             const tmp = state.accounts[idx];
             state.accounts[idx] = state.accounts[target];
             state.accounts[target] = tmp;
-            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
             renderAccountsList();
             renderSlides();
         }
@@ -1451,7 +1865,7 @@
             const moved = state.accounts.splice(state.dragIndex, 1)[0];
             state.accounts.splice(targetIdx, 0, moved);
             state.dragIndex = null;
-            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
             renderAccountsList();
             renderSlides();
             showToast(`Orden actualizado: ${moved.name} en posición #${targetIdx + 1}`);
@@ -1459,7 +1873,7 @@
 
         function sortAccountsByScoreDesc() {
             state.accounts.sort((a, b) => b.totalScore - a.totalScore);
-            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
             renderAccountsList();
             renderSlides();
             showToast('Ordenado de Mayor a Menor %');
@@ -1467,7 +1881,7 @@
 
         function sortAccountsByNameAsc() {
             state.accounts.sort((a, b) => a.name.localeCompare(b.name));
-            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
             renderAccountsList();
             renderSlides();
             showToast('Ordenado alfabéticamente');
@@ -1475,14 +1889,14 @@
 
         function deleteAccount(idx) {
             state.accounts.splice(idx, 1);
-            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
             renderAccountsList();
             renderSlides();
         }
 
         function clearAllAccounts() {
             state.accounts = [];
-            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
             renderAccountsList();
             renderSlides();
             showToast('Presentación vaciada (0 cuentas).', 'info');
@@ -1490,7 +1904,7 @@
 
         function loadExampleAccounts() {
             state.accounts = JSON.parse(JSON.stringify(EXAMPLE_ACCOUNTS));
-            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
             renderAccountsList();
             renderSlides();
             showToast('Ejemplo DELOSI y KENVUE cargado (8 láminas).');
@@ -1505,7 +1919,7 @@
                 EXTRA_THREE_ACCOUNTS[2]  // SAMSUNG
             ];
             state.accounts = JSON.parse(JSON.stringify(five));
-            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
             renderAccountsList();
             renderSlides();
             showToast('5 Cuentas cargadas (13 láminas completas).');
@@ -1623,7 +2037,7 @@
                 state.accounts.push(obj);
             }
 
-            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
             renderAccountsList();
             renderSlides();
             closeModal('modal-account');
@@ -1631,7 +2045,7 @@
         }
 
         // =========================================================================
-        // EVIDENCIAS FOTOGRÁFICAS (CLIC O CTRL+V)
+        // EVIDENCIAS FOTOGRÁFICAS (CLIC, CTRL+V O CARPETA DE TRABAJO)
         // =========================================================================
         function openPhotoUploader(accId, obsIdx, photoIdx) {
             state.photoTarget = { accId, obsIdx, photoIdx };
@@ -1651,7 +2065,7 @@
                 const acc = state.accounts.find(a => a.id === accId);
                 if (acc?.observations?.[obsIdx]?.photos?.[photoIdx]) {
                     acc.observations[obsIdx].photos[photoIdx].url = reader.result;
-                    safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+                    safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
                     renderSlides();
                     showToast('Foto cargada en la diapositiva.');
                 }
@@ -1665,7 +2079,7 @@
             const acc = state.accounts.find(a => a.id === accId);
             if (acc?.observations?.[obsIdx]?.photos?.[photoIdx]) {
                 acc.observations[obsIdx].photos[photoIdx].label = val;
-                safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+                safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
                 renderSlides();
             }
         }
@@ -1676,7 +2090,7 @@
             const acc = state.accounts.find(a => a.id === accId);
             if (acc?.observations?.[obsIdx]?.photos?.[photoIdx]) {
                 acc.observations[obsIdx].photos[photoIdx].url = '';
-                safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+                safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
                 renderSlides();
                 showToast('Foto eliminada.', 'info');
             }
@@ -1738,9 +2152,9 @@
             state.accounts.forEach(acc => {
                 acc.code = `${state.prefix}${formatTitleCase(acc.name)}`;
             });
-            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            safeWriteStorage('ransa_bpdt_accounts_v9', state.accounts);
             renderAccountsList();
-            renderSlides();
+            renderBrandAndSlides();
         }
 
         function formatSpanishNames(names) {
@@ -1749,15 +2163,32 @@
             return `${names.slice(0, -1).join(', ')} Y ${names[names.length - 1]}`;
         }
 
+        function renderBrandLogoChip(darkBg = false, lightCard = false) {
+            const ransaTextColor = darkBg ? '#FFFFFF' : state.primaryColor;
+            if (state.officialLogoUrl) {
+                const bgChip = lightCard ? 'bg-white px-2.5 py-1 rounded-lg shadow-sm' : '';
+                return `<img src="${state.officialLogoUrl}" alt="Logo RANSA" class="h-6 w-auto max-w-[96px] object-contain ${bgChip}">`;
+            }
+            if (lightCard) {
+                return `
+                    <div class="bg-white px-6 py-3 rounded-2xl font-black text-3xl tracking-wider shadow-xl" style="color:${state.primaryColor} !important;">
+                        <span class="text-white px-2.5 py-0.5 rounded mr-1.5 text-2xl" style="background-color:#F37021 !important;">R</span>RANSA
+                    </div>
+                `;
+            }
+            return `
+                <div class="inline-flex items-center gap-1 font-black tracking-wider text-base" style="color:${ransaTextColor} !important;">
+                    <span class="text-white px-1 py-0.5 rounded text-xs font-extrabold" style="background-color:#F37021 !important;">R</span><span style="color:${ransaTextColor} !important;">RANSA</span>
+                </div>
+            `;
+        }
+
         function renderSlideFooter(pageNum, totalPages, darkBg = false) {
             const numColor = darkBg ? '#E2E8F0' : '#64748B';
-            const ransaTextColor = darkBg ? '#FFFFFF' : state.primaryColor;
             return `
                 <div class="flex items-center justify-end gap-3 pt-1.5 mt-auto">
                     <span class="text-[11px] font-bold" style="color:${numColor} !important;">${pageNum} / ${totalPages}</span>
-                    <div class="inline-flex items-center gap-1 font-black tracking-wider text-base" style="color:${ransaTextColor} !important;">
-                        <span class="text-white px-1 py-0.2 rounded text-xs font-extrabold" style="background-color:#F37021 !important;">R</span><span style="color:${ransaTextColor} !important;">RANSA</span>
-                    </div>
+                    ${renderBrandLogoChip(darkBg, false)}
                 </div>
             `;
         }
@@ -1775,14 +2206,16 @@
                     ? (state.accounts.reduce((s, a) => s + a.totalScore, 0) / state.accounts.length).toFixed(2)
                     : '0.00';
 
+                const coverLogoHtml = state.officialLogoUrl
+                    ? `<div class="inline-flex items-center bg-white border border-slate-200 px-4 py-2 rounded-xl shadow-xs"><img src="${state.officialLogoUrl}" alt="Logo RANSA" class="h-10 w-auto max-w-[160px] object-contain"></div>`
+                    : `<div class="inline-flex items-center gap-2 text-white px-4 py-2 rounded-xl font-black text-2xl tracking-wider shadow-sm" style="background-color:${brandGreen} !important;"><span class="text-white px-2 py-0.5 rounded text-lg" style="background-color:#F37021 !important;">R</span>RANSA</div>`;
+
                 rawSlides.push((pageNum, totalPages) => `
                     <section id="slide-item-${pageNum}" class="slide-aspect justify-between" style="background-color:#FFFFFF !important;">
                         <div class="h-3 w-full" style="background-color:${brandGreen} !important;"></div>
                         <div class="flex-1 grid grid-cols-12 items-center px-10 sm:px-14 gap-8">
                             <div class="col-span-12 sm:col-span-7 space-y-5">
-                                <div class="inline-flex items-center gap-2 text-white px-4 py-2 rounded-xl font-black text-2xl tracking-wider shadow-sm" style="background-color:${brandGreen} !important;">
-                                    <span class="text-white px-2 py-0.5 rounded text-lg" style="background-color:#F37021 !important;">R</span>RANSA
-                                </div>
+                                ${coverLogoHtml}
                                 <div class="space-y-2">
                                     <span class="inline-block text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[#F37021]">
                                         Sistema Integrado de Gestión • FCORP-0607
@@ -2117,9 +2550,7 @@
                     <section id="slide-item-${pageNum}" class="slide-aspect text-white justify-between" style="background-color:${brandGreen} !important;">
                         <div class="h-2 w-full" style="background-color:#F37021 !important;"></div>
                         <div class="flex-1 flex flex-col items-center justify-center text-center px-8 space-y-6">
-                            <div class="bg-white px-6 py-3 rounded-2xl font-black text-3xl tracking-wider shadow-xl" style="color:${brandGreen} !important;">
-                                <span class="text-white px-2.5 py-0.5 rounded mr-1.5 text-2xl" style="background-color:#F37021 !important;">R</span>RANSA
-                            </div>
+                            ${renderBrandLogoChip(false, true)}
                             <h2 class="text-4xl sm:text-6xl font-black tracking-tight uppercase text-white">GRACIAS</h2>
                             <p class="text-sm sm:text-base text-emerald-100 max-w-md">
                                 Comprometidos con la excelencia operativa y el cumplimiento de las Buenas Prácticas de Distribución y Transporte.
@@ -2235,6 +2666,7 @@
 
             const displayPeriodo = getDisplayPeriodo();
             const brandHex = (state.primaryColor || '#009944').replace('#', '').toUpperCase();
+            const hasCustomLogo = Boolean(state.officialLogoUrl && state.officialLogoUrl.startsWith('data:image'));
 
             let totalSlidesCount = 0;
             if (state.showCover) totalSlidesCount++;
@@ -2250,17 +2682,21 @@
             const addRansaSlideFooter = (slide, dark = false) => {
                 currentPageNum++;
                 slide.addText(`${currentPageNum} / ${totalSlidesCount}`, {
-                    x: 10.65, y: 6.95, w: 0.95, h: 0.3,
+                    x: 10.55, y: 6.95, w: 0.95, h: 0.3,
                     fontSize: 10, bold: true, color: dark ? 'E2E8F0' : '64748B', align: 'right'
                 });
-                slide.addText('R', {
-                    x: 11.72, y: 6.95, w: 0.3, h: 0.3,
-                    fill: { color: 'F37021' }, color: 'FFFFFF', bold: true, fontSize: 11, align: 'center'
-                });
-                slide.addText('RANSA', {
-                    x: 12.06, y: 6.95, w: 0.95, h: 0.3,
-                    color: dark ? 'FFFFFF' : brandHex, bold: true, fontSize: 13
-                });
+                if (hasCustomLogo) {
+                    slide.addImage({ data: state.officialLogoUrl, x: 11.65, y: 6.9, w: 1.25, h: 0.42 });
+                } else {
+                    slide.addText('R', {
+                        x: 11.72, y: 6.95, w: 0.3, h: 0.3,
+                        fill: { color: 'F37021' }, color: 'FFFFFF', bold: true, fontSize: 11, align: 'center'
+                    });
+                    slide.addText('RANSA', {
+                        x: 12.06, y: 6.95, w: 0.95, h: 0.3,
+                        color: dark ? 'FFFFFF' : brandHex, bold: true, fontSize: 13
+                    });
+                }
             };
 
             // 1. Portada
@@ -2270,7 +2706,11 @@
                     ? (state.accounts.reduce((s, a) => s + a.totalScore, 0) / state.accounts.length).toFixed(2)
                     : '0.00';
                 s1.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.333, h: 0.16, fill: { color: brandHex } });
-                s1.addText('R  RANSA', { x: 0.9, y: 0.75, w: 2.5, h: 0.65, fill: { color: brandHex }, color: 'FFFFFF', bold: true, fontSize: 22, align: 'center' });
+                if (hasCustomLogo) {
+                    s1.addImage({ data: state.officialLogoUrl, x: 0.9, y: 0.72, w: 2.3, h: 0.72 });
+                } else {
+                    s1.addText('R  RANSA', { x: 0.9, y: 0.75, w: 2.5, h: 0.65, fill: { color: brandHex }, color: 'FFFFFF', bold: true, fontSize: 22, align: 'center' });
+                }
                 s1.addText('RESULTADOS DE\nINSPECCIÓN DE BPDT', { x: 0.9, y: 1.9, w: 7.4, h: 1.9, fontSize: 40, bold: true, color: '1E293B' });
                 s1.addText(`PERIODO ${displayPeriodo}`, { x: 0.9, y: 4.05, w: 7.5, h: 0.55, fontSize: 20, bold: true, color: 'F37021' });
                 s1.addText(`Operación: ${state.operacion}  |  Meta: ${state.meta}%  |  Cuentas Evaluadas: ${state.accounts.length}`, { x: 0.9, y: 4.8, w: 7.5, h: 0.4, fontSize: 12, color: '475569' });
@@ -2517,7 +2957,11 @@
             if (state.showEnd) {
                 const sEnd = pptx.addSlide();
                 sEnd.background = { color: brandHex };
-                sEnd.addText('R  RANSA', { x: 5.2, y: 1.85, w: 2.933, h: 0.75, fill: { color: 'FFFFFF' }, color: brandHex, bold: true, fontSize: 24, align: 'center' });
+                if (hasCustomLogo) {
+                    sEnd.addImage({ data: state.officialLogoUrl, x: 5.5, y: 1.75, w: 2.333, h: 0.85 });
+                } else {
+                    sEnd.addText('R  RANSA', { x: 5.2, y: 1.85, w: 2.933, h: 0.75, fill: { color: 'FFFFFF' }, color: brandHex, bold: true, fontSize: 24, align: 'center' });
+                }
                 sEnd.addText('GRACIAS', { x: 1.5, y: 3.0, w: 10.333, h: 1.1, fontSize: 52, bold: true, color: 'FFFFFF', align: 'center' });
                 sEnd.addText('Comprometidos con la excelencia operativa y el cumplimiento de las Buenas Prácticas de Distribución y Transporte.', {
                     x: 2.0, y: 4.35, w: 9.333, h: 0.7, fontSize: 13, color: 'D1FAE5', align: 'center'
@@ -2536,7 +2980,8 @@
             syncPeriodoSelectLabels();
             updateApiKeyBadge();
             renderAccountsList();
-            renderSlides();
+            renderBrandAndSlides();
+            updateWorkspaceUI();
         }
 
         if (document.readyState === 'loading') {
