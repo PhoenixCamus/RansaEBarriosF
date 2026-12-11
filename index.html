@@ -1,0 +1,2549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generador de Presentación de Resultados BPDT - RANSA</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F4F6F8;
+            color: #1E293B;
+        }
+
+        /* Formato diapositiva panorámica 16:9 */
+        .slide-aspect {
+            aspect-ratio: 16 / 9;
+            width: 100%;
+            max-width: 1120px;
+            background-color: #FFFFFF;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08), 0 4px 10px -6px rgba(0, 0, 0, 0.06);
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            margin: 0 auto 2rem auto;
+            border: 1px solid #E2E8F0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Modo presentación pantalla completa */
+        body.presentation-mode {
+            background-color: #0F172A;
+            overflow: hidden;
+        }
+        body.presentation-mode #app-header,
+        body.presentation-mode #sidebar-controls,
+        body.presentation-mode #preview-toolbar,
+        body.presentation-mode .no-present {
+            display: none !important;
+        }
+        body.presentation-mode #main-workspace {
+            padding: 0;
+            max-width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        body.presentation-mode #slides-wrapper {
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+        body.presentation-mode .slide-aspect {
+            display: none;
+            margin: 0;
+            max-width: 95vw;
+            max-height: 90vh;
+            width: 95vw;
+            height: auto;
+            aspect-ratio: 16 / 9;
+        }
+        body.presentation-mode .slide-aspect.active-slide {
+            display: flex;
+        }
+
+        /* Impresión / PDF limpio con colores sólidos garantizados */
+        @media print {
+            @page {
+                size: landscape;
+                margin: 0;
+            }
+            body {
+                background-color: #FFFFFF !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            #app-header, #sidebar-controls, #preview-toolbar, #presentation-nav, #toast-container, .no-print, .no-present {
+                display: none !important;
+            }
+            #main-workspace {
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+                display: block !important;
+            }
+            #slides-wrapper {
+                width: 100% !important;
+                display: block !important;
+            }
+            .slide-aspect {
+                box-shadow: none !important;
+                border: none !important;
+                border-radius: 0 !important;
+                margin: 0 !important;
+                page-break-after: always;
+                break-after: page;
+                width: 100vw !important;
+                height: 100vh !important;
+                max-width: 100vw !important;
+                max-height: 100vh !important;
+            }
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F1F5F9; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ENCABEZADO CORPORATIVO RANSA -->
+    <header id="app-header" class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-xs">
+        <div class="max-w-[1640px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Marca y Autoría -->
+            <div class="flex items-center gap-3">
+                <div class="flex items-center px-3 py-1.5 rounded-lg font-black tracking-wider text-xl shadow-xs text-white" style="background-color:#009944 !important;">
+                    <span class="px-1.5 py-0.5 rounded mr-1.5 text-sm font-extrabold text-white" style="background-color:#F37021 !important;">R</span>RANSA
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold text-slate-800 leading-tight">
+                            Generador de Presentación de Resultados BPDT
+                        </h1>
+                        <span id="system-ready-badge" class="inline-flex items-center gap-1.5 bg-emerald-100 text-[#006837] border border-emerald-300 px-2.5 py-0.5 rounded-full text-[11px] font-bold">
+                            <span class="w-2 h-2 rounded-full bg-[#009944]"></span>
+                            Sistema Listo
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500">
+                        Inspección FCORP-0607 • <span class="font-semibold text-[#006837]">Elaborado por el Ing. Alfredo Guillermo Mendoza Condezo</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- CONTADOR SIMPLE DE PÁGINA EN EL CENTRO DE LA BARRA SUPERIOR -->
+            <div class="flex items-center justify-center px-3 py-1">
+                <span id="header-simple-counter" class="text-sm font-extrabold text-slate-700 tracking-wide select-none">1 / 4</span>
+            </div>
+
+            <!-- Barra de Acciones -->
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="openModal('modal-config')" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-white px-3 py-2 rounded-lg text-xs font-bold shadow-xs transition cursor-pointer">
+                    <svg class="w-4 h-4 text-[#F37021]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <span>Configuración</span>
+                </button>
+
+                <button type="button" onclick="openModal('modal-apikeys')" class="flex items-center gap-1.5 bg-[#E6F4EC] hover:bg-emerald-100 text-[#006837] border border-emerald-200 px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer">
+                    <span class="w-2 h-2 rounded-full bg-emerald-600"></span>
+                    <span id="active-key-label">API Keys (0)</span>
+                </button>
+
+                <button type="button" onclick="openAccountModal()" class="flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer">
+                    <span>+ Agregar Cuenta Manual</span>
+                </button>
+
+                <button type="button" onclick="startPresentation()" class="flex items-center gap-1.5 text-white px-3 py-2 rounded-lg text-xs font-bold shadow-xs transition cursor-pointer" style="background-color:#F37021 !important;">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    <span>Presentar</span>
+                </button>
+
+                <button type="button" onclick="exportPresentationPPTX()" class="flex items-center gap-1.5 text-white px-3 py-2 rounded-lg text-xs font-bold shadow-xs transition cursor-pointer" style="background-color:#006837 !important;">
+                    <span>Descargar PPTX</span>
+                </button>
+
+                <button type="button" onclick="window.print()" class="flex items-center gap-1.5 text-white px-3 py-2 rounded-lg text-xs font-bold shadow-xs transition cursor-pointer" style="background-color:#009944 !important;">
+                    <span>PDF</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <div id="main-workspace" class="flex-1 max-w-[1640px] w-full mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-6">
+
+        <!-- COLUMNA IZQUIERDA: CONTROLES Y CARGA -->
+        <aside id="sidebar-controls" class="w-full lg:w-[400px] flex-shrink-0 flex flex-col gap-5">
+
+            <!-- 1. PARÁMETROS RÁPIDOS -->
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-[#009944]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+                        Parámetros de Presentación
+                    </h2>
+                    <button type="button" onclick="openModal('modal-config')" class="text-[11px] font-bold text-[#009944] hover:underline cursor-pointer">
+                        Más opciones →
+                    </button>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Periodo Evaluado</label>
+                        <select id="input-periodo" onchange="updateQuickConfig()" class="w-full text-xs font-extrabold text-slate-800 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#009944] cursor-pointer">
+                            <option value="DIC-ENE">DIC-ENE</option>
+                            <option value="FEB-MAR">FEB-MAR</option>
+                            <option value="ABR-MAY">ABR-MAY</option>
+                            <option value="JUN-JUL">JUN-JUL</option>
+                            <option value="AGO-SET" selected>AGO-SET</option>
+                            <option value="OCT-NOV">OCT-NOV</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Meta Corporativa (%)</label>
+                        <input type="number" id="input-meta" value="94" min="1" max="100" step="0.1" oninput="updateQuickConfig()" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#009944]">
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Operación / Área</label>
+                    <input type="text" id="input-operacion" value="DISTRIBUCIÓN SECOS" oninput="updateQuickConfig()" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-[#009944]">
+                </div>
+            </div>
+
+            <!-- 2. IMPORTAR INFORMES PDF FCORP-0607 -->
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs">
+                <div class="flex items-center justify-between mb-2">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-[#F37021]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4"/></svg>
+                        Importar Informes PDF FCORP-0607
+                    </h2>
+                    <span class="text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-[#006837] px-2 py-0.5 rounded">IA + LOCAL PDF.JS</span>
+                </div>
+
+                <div class="mb-3 bg-slate-50 border border-slate-200 rounded-lg p-2 flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-semibold text-slate-600">Motor de lectura:</span>
+                    <select id="engine-mode-select" onchange="state.engineMode = this.value" class="text-[11px] font-bold text-[#006837] bg-white border border-slate-300 rounded px-2 py-1 focus:outline-none focus:border-[#009944] cursor-pointer">
+                        <option value="auto" selected>Auto (IA → Extractor Local)</option>
+                        <option value="local">Solo Extractor Local (PDF.js)</option>
+                    </select>
+                </div>
+
+                <p class="text-xs text-slate-500 mb-3">
+                    Haz clic o arrastra uno o varios informes <strong>FCORP-0607</strong> directamente sobre el recuadro verde:
+                </p>
+
+                <!-- CAJA DE ARRASTRE CON INPUT NATIVO SUPERPUESTO -->
+                <div id="dropZone" class="relative border-2 border-dashed border-emerald-500 hover:border-[#009944] bg-[#E6F4EC] hover:bg-emerald-100/80 rounded-xl p-6 flex flex-col items-center justify-center text-center transition">
+                    <input
+                        type="file"
+                        id="pdfInput"
+                        accept=".pdf,application/pdf"
+                        multiple
+                        onchange="handleNativeFiles(this.files)"
+                        class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20"
+                        title="Haz clic o arrastra tus archivos PDF aquí"
+                    >
+                    <div class="w-11 h-11 rounded-full bg-emerald-200 flex items-center justify-center mb-2 pointer-events-none">
+                        <svg class="w-6 h-6 text-[#009944]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                    </div>
+                    <span class="text-xs font-extrabold text-[#006837] pointer-events-none">Clic aquí o arrastra tus PDFs</span>
+                    <span class="text-[11px] text-slate-500 mt-0.5 pointer-events-none">Soporta selección múltiple (1, 2, 5 o más archivos)</span>
+                </div>
+
+                <!-- Lista de estado de archivos procesados -->
+                <div id="file-queue-wrapper" class="hidden mt-3 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-slate-700">Archivos procesados (<span id="queue-count">0</span>)</span>
+                        <button type="button" onclick="clearQueueAndLog()" class="text-[11px] text-slate-400 hover:text-slate-600 cursor-pointer">Limpiar lista</button>
+                    </div>
+                    <div id="file-queue-list" class="space-y-1 max-h-32 overflow-y-auto"></div>
+                </div>
+
+                <!-- Registro en vivo -->
+                <div id="live-log" class="hidden mt-3 bg-slate-900 text-slate-100 rounded-lg p-2.5 text-[10px] font-mono max-h-28 overflow-y-auto space-y-1"></div>
+            </div>
+
+            <!-- 3. CUENTAS EN PRESENTACIÓN (CON ORDENAMIENTO SUBIR / BAJAR / ARRASTRAR) -->
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex-1 flex flex-col">
+                <div class="flex items-center justify-between mb-1 gap-2">
+                    <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-[#009944]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+                        Cuentas en Presentación (<span id="accounts-count">0</span>)
+                    </h2>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="loadExampleAccounts()" class="text-[11px] text-[#009944] hover:underline font-bold cursor-pointer">
+                            + 2 Ej.
+                        </button>
+                        <button type="button" onclick="loadFiveExampleAccounts()" class="text-[11px] text-amber-600 hover:underline font-bold cursor-pointer">
+                            + 5 Ej.
+                        </button>
+                        <button type="button" onclick="clearAllAccounts()" class="text-[11px] text-rose-600 hover:underline font-bold cursor-pointer">
+                            Vaciar
+                        </button>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-400 mb-3">
+                    Usa las flechas <strong>▲ ▼</strong> o arrastra <strong>⋮⋮</strong> para ordenar las cuentas en gráficos y láminas.
+                </p>
+
+                <div id="accounts-list" class="space-y-2.5 overflow-y-auto max-h-[460px] pr-1"></div>
+            </div>
+        </aside>
+
+        <!-- COLUMNA DERECHA: VISTA PREVIA DE DIAPOSITIVAS -->
+        <main id="slides-wrapper" class="flex-1 min-w-0 flex flex-col">
+            <!-- Barra superior de vista previa -->
+            <div id="preview-toolbar" class="bg-white rounded-xl border border-slate-200 px-4 py-2.5 mb-5 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+                <div class="flex items-center gap-2 text-xs font-bold text-slate-700">
+                    <span class="w-2.5 h-2.5 rounded-full bg-[#009944]"></span>
+                    <span>Vista Previa de Diapositivas (<span id="total-slides-badge">4</span> láminas)</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-[11px] text-slate-400 hidden sm:inline">Clic en cualquier foto para subir o pegar (Ctrl+V)</span>
+                    <button type="button" onclick="loadExampleAccounts()" class="text-xs bg-[#E6F4EC] hover:bg-emerald-100 text-[#006837] font-bold px-3 py-1 rounded-lg border border-emerald-200 transition cursor-pointer">
+                        + 2 Ej. DELOSI/KENVUE
+                    </button>
+                    <button type="button" onclick="loadFiveExampleAccounts()" class="text-xs bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold px-3 py-1 rounded-lg border border-amber-200 transition cursor-pointer">
+                        + 5 Ej. Completo (13 láminas)
+                    </button>
+                </div>
+            </div>
+
+            <!-- Contenedor de diapositivas -->
+            <div id="slides-container" class="w-full"></div>
+        </main>
+    </div>
+
+    <!-- CONTROLES DE NAVEGACIÓN EN MODO PRESENTACIÓN -->
+    <div id="presentation-nav" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-5 py-2.5 rounded-full shadow-2xl border border-slate-700 flex items-center gap-4">
+        <button type="button" onclick="prevSlide()" class="hover:text-[#F37021] font-bold text-sm cursor-pointer">◀ Anterior</button>
+        <span id="presentation-counter" class="text-xs font-mono font-bold text-emerald-400">1 / 1</span>
+        <button type="button" onclick="nextSlide()" class="hover:text-[#F37021] font-bold text-sm cursor-pointer">Siguiente ▶</button>
+        <span class="text-slate-600">|</span>
+        <button type="button" onclick="exitPresentation()" class="text-xs bg-rose-600 hover:bg-rose-700 px-3 py-1 rounded-full font-bold cursor-pointer">Salir (ESC)</button>
+    </div>
+
+    <!-- MODAL: CONFIGURACIÓN GENERAL -->
+    <div id="modal-config" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="font-bold text-base">Panel de Configuración de Presentación</h3>
+                <button type="button" onclick="closeModal('modal-config')" class="text-white/80 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-5">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">1. Textos, Colores y Etiquetas</h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Formato de Periodo en Títulos</label>
+                            <select id="cfg-period-format" onchange="syncConfigFromModal()" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                                <option value="long" selected>Versión Larga (ej. OCTUBRE - NOVIEMBRE)</option>
+                                <option value="short">Versión Corta (ej. OCT-NOV)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Prefijo en Gráficos</label>
+                            <input type="text" id="cfg-prefix" value="DS_" oninput="syncConfigFromModal()" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Cartel Meta Cumplida</label>
+                            <input type="text" id="cfg-goal-text" value="SE LOGRÓ LA META" oninput="syncConfigFromModal()" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Cartel Meta No Cumplida</label>
+                            <input type="text" id="cfg-nogoal-text" value="NO SE LOGRÓ LA META" oninput="syncConfigFromModal()" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Etiqueta Barra Individual</label>
+                            <input type="text" id="cfg-bar-label" value="Distribución_Seco" oninput="syncConfigFromModal()" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-3 py-2 bg-white">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Color Principal Corporativo</label>
+                            <div class="flex items-center gap-2">
+                                <input type="color" id="cfg-primary-color" value="#009944" onchange="syncConfigFromModal()" class="h-8 w-12 rounded border border-slate-300 cursor-pointer">
+                                <span id="cfg-color-hex" class="text-xs font-mono font-bold text-slate-600">#009944</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3">
+                    <h4 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">2. Láminas Visibles</h4>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
+                        <label class="flex items-center gap-2 bg-white border border-slate-200 p-2.5 rounded-lg cursor-pointer font-semibold">
+                            <input type="checkbox" id="cfg-show-cover" checked onchange="syncConfigFromModal()">
+                            <span>Portada Principal</span>
+                        </label>
+                        <label class="flex items-center gap-2 bg-white border border-slate-200 p-2.5 rounded-lg cursor-pointer font-semibold">
+                            <input type="checkbox" id="cfg-show-comp" checked onchange="syncConfigFromModal()">
+                            <span>Comparativo Cuentas</span>
+                        </label>
+                        <label class="flex items-center gap-2 bg-white border border-slate-200 p-2.5 rounded-lg cursor-pointer font-semibold">
+                            <input type="checkbox" id="cfg-show-divider" checked onchange="syncConfigFromModal()">
+                            <span>Carátula de Sección</span>
+                        </label>
+                        <label class="flex items-center gap-2 bg-white border border-slate-200 p-2.5 rounded-lg cursor-pointer font-semibold">
+                            <input type="checkbox" id="cfg-show-obs" checked onchange="syncConfigFromModal()">
+                            <span>Tabla Observaciones</span>
+                        </label>
+                        <label class="flex items-center gap-2 bg-white border border-slate-200 p-2.5 rounded-lg cursor-pointer font-semibold">
+                            <input type="checkbox" id="cfg-show-photos" checked onchange="syncConfigFromModal()">
+                            <span>Evidencias Fotográficas</span>
+                        </label>
+                        <label class="flex items-center gap-2 bg-white border border-slate-200 p-2.5 rounded-lg cursor-pointer font-semibold">
+                            <input type="checkbox" id="cfg-show-end" checked onchange="syncConfigFromModal()">
+                            <span>Lámina de Cierre</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-wrap items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-700">Orden rápido de cuentas:</span>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="sortAccountsByScoreDesc()" class="text-xs bg-white hover:bg-emerald-50 text-[#006837] border border-emerald-300 px-3 py-1.5 rounded-lg font-bold cursor-pointer">
+                            Por % Descendente
+                        </button>
+                        <button type="button" onclick="sortAccountsByNameAsc()" class="text-xs bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-3 py-1.5 rounded-lg font-bold cursor-pointer">
+                            Alfabético (A-Z)
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button type="button" onclick="closeModal('modal-config')" class="text-white text-xs font-bold px-5 py-2 rounded-lg cursor-pointer" style="background-color:#009944 !important;">
+                    Listo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: API KEYS -->
+    <div id="modal-apikeys" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <div class="text-white px-6 py-4 flex items-center justify-between" style="background-color:#009944 !important;">
+                <h3 class="font-bold text-base">Gestión de API Keys (solo_administrador_Ransa)</h3>
+                <button type="button" onclick="closeModal('modal-apikeys')" class="text-white/80 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4">
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2">
+                    <span>Si una clave agota sus tokens diarios o falla, salta automáticamente a la siguiente clave y usa el <strong>Extractor Local PDF.js</strong> como respaldo garantizado.</span>
+                    <button type="button" onclick="syncApiKeysFromGoogleSheet()" class="text-white px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer" style="background-color:#006837 !important;">
+                        Sincronizar con Excel
+                    </button>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-700">Claves Registradas</span>
+                        <button type="button" onclick="resetApiKeysStatus()" class="text-xs text-[#009944] hover:underline font-bold cursor-pointer">
+                            Restablecer estado disponible
+                        </button>
+                    </div>
+                    <div id="apikeys-list-container" class="space-y-2"></div>
+                </div>
+
+                <div class="border-t border-slate-200 pt-4">
+                    <span class="block text-xs font-bold text-slate-700 mb-2">Agregar Nueva API Key</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input type="text" id="new-key-desc" placeholder="Descripción (ej. clave 3)" class="text-xs border border-slate-300 rounded-lg px-3 py-2">
+                        <input type="text" id="new-key-code" placeholder="Pegar código API Key (AIza... o AQ...)" class="sm:col-span-2 text-xs border border-slate-300 rounded-lg px-3 py-2 font-mono">
+                    </div>
+                    <button type="button" onclick="addNewApiKey()" class="mt-2 w-full bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold py-2 rounded-lg cursor-pointer">
+                        + Añadir Clave
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: EDITAR / AGREGAR CUENTA MANUALMENTE -->
+    <div id="modal-account" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-3xl w-full shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+            <div class="text-white px-6 py-4 flex items-center justify-between" style="background-color:#009944 !important;">
+                <h3 id="account-modal-title" class="font-bold text-base">Editar / Agregar Cuenta</h3>
+                <button type="button" onclick="closeModal('modal-account')" class="text-white/80 hover:text-white text-lg font-bold cursor-pointer">✕</button>
+            </div>
+            <form onsubmit="saveAccountModal(event)" class="p-6 overflow-y-auto space-y-4">
+                <input type="hidden" id="edit-account-id">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nombre Cuenta *</label>
+                        <input type="text" id="acc-name" required placeholder="DELOSI" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Código Gráfico</label>
+                        <input type="text" id="acc-code" placeholder="DS_Delosi" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">% Logro Total *</label>
+                        <input type="number" id="acc-total" required step="0.01" min="0" max="100" value="98.84" class="w-full text-xs font-bold text-[#009944] border border-slate-300 rounded-lg px-3 py-2">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Almacén / Placas</label>
+                        <input type="text" id="acc-warehouse" placeholder="CHARLIE - DELOSI (AZK-874...)" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Fecha / Inspector</label>
+                        <input type="text" id="acc-inspector" placeholder="05/08/2026 - Eliana Chunqui" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2">
+                    </div>
+                </div>
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <span class="block text-xs font-bold text-slate-800 mb-2">Porcentajes por Sección (%)</span>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Documentación</label>
+                            <input type="number" id="sec-doc" step="0.01" min="0" max="100" value="100" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-2 py-1.5">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Infraestructura</label>
+                            <input type="number" id="sec-inf" step="0.01" min="0" max="100" value="100" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-2 py-1.5">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Orden y Limpieza</label>
+                            <input type="number" id="sec-ord" step="0.01" min="0" max="100" value="100" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-2 py-1.5">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Personal</label>
+                            <input type="number" id="sec-per" step="0.01" min="0" max="100" value="100" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-2 py-1.5">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-1">Alm. Productos</label>
+                            <input type="number" id="sec-alm" step="0.01" min="0" max="100" value="100" class="w-full text-xs font-bold border border-slate-300 rounded-lg px-2 py-1.5">
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-800">Observaciones</span>
+                        <button type="button" onclick="addObservationField()" class="text-xs text-white px-2.5 py-1 rounded-lg font-bold cursor-pointer" style="background-color:#009944 !important;">+ Agregar Observación</button>
+                    </div>
+                    <div id="modal-observations-list" class="space-y-2"></div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+                    <button type="button" onclick="closeModal('modal-account')" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg cursor-pointer">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 text-xs font-bold text-white rounded-lg cursor-pointer" style="background-color:#009944 !important;">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: EVIDENCIA FOTOGRÁFICA -->
+    <div id="modal-photo" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+            <div class="text-white px-5 py-3.5 flex items-center justify-between" style="background-color:#009944 !important;">
+                <h3 class="font-bold text-sm">Cargar Evidencia Fotográfica</h3>
+                <button type="button" onclick="closeModal('modal-photo')" class="text-white/80 hover:text-white font-bold cursor-pointer">✕</button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p id="photo-modal-subtitle" class="text-xs text-slate-600 font-semibold"></p>
+                <div class="relative border-2 border-dashed border-slate-300 rounded-xl p-6 text-center bg-slate-50 hover:bg-slate-100 transition">
+                    <input type="file" accept="image/*" onchange="handleEvidenceImageFile(this.files[0])" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                    <p class="text-xs font-bold text-slate-700 pointer-events-none">Haz clic para seleccionar una foto</p>
+                    <p class="text-[11px] text-slate-500 mt-1 pointer-events-none">O presiona <kbd class="bg-white border px-1.5 py-0.5 rounded font-mono">Ctrl + V</kbd> para pegar captura</p>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Etiqueta / Placa</label>
+                    <input type="text" id="evidence-plate-input" oninput="updateEvidenceLabel(this.value)" placeholder="Placa: AZL-922" class="w-full text-xs border border-slate-300 rounded-lg px-3 py-2">
+                </div>
+                <div class="flex justify-between items-center pt-2">
+                    <button type="button" onclick="removeEvidencePhoto()" class="text-xs text-rose-600 hover:underline font-bold cursor-pointer">Quitar foto</button>
+                    <button type="button" onclick="closeModal('modal-photo')" class="bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-lg cursor-pointer">Listo</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- LIBRERÍAS EXTERNAS ASÍNCRONAS (NUNCA BLOQUEAN LA INTERFAZ LOCAL) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" async></script>
+    <script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js" async></script>
+
+    <script>
+        // =========================================================================
+        // ESTADO GLOBAL Y CONSTANTES
+        // =========================================================================
+        const SHEET_ID = '1xO1D5B78GZFIyH5jCp-pdHGgguO_EtRenW3Mq73hkqY';
+
+        const DEFAULT_API_KEYS = [];
+
+        const EXAMPLE_ACCOUNTS = [
+            {
+                id: 'acc-delosi',
+                name: 'DELOSI',
+                code: 'DS_Delosi',
+                warehouse: 'CHARLIE - DELOSI (AZK-874, AZL-922, AZH-760, ANK-700, AUH-706)',
+                inspector: '05/08/2026 - Eliana Chunqui',
+                totalScore: 98.84,
+                pointsObtained: 85,
+                pointsTotal: 86,
+                sections: {
+                    documentacion: 100.00,
+                    infraestructura: 100.00,
+                    ordenLimpieza: 96.15,
+                    personal: 100.00,
+                    almacenamiento: 100.00
+                },
+                observations: [
+                    {
+                        section: 'III. Orden y Limpieza',
+                        itemNum: '17',
+                        criterion: 'Las unidades de transporte se encuentran limpias y cuentan con los mecanismos de seguridad para evitar robo o apropiación indebida.',
+                        score: 1,
+                        detail: 'Se evidencia cortina sanitaria con presencia de polvo - Unidad AZL-922, Unidad AZK-874.',
+                        photos: [
+                            { label: 'Unidad AZL-922', url: '' },
+                            { label: 'Unidad AZK-874', url: '' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'acc-kenvue',
+                name: 'KENVUE',
+                code: 'DS_Kenvue',
+                warehouse: 'DELTA I - KENVUE (BEV-871, AYY-824, AZL-881, M1C-923, BHM-745)',
+                inspector: '05/08/2026 - Eliana Chunqui',
+                totalScore: 97.67,
+                pointsObtained: 84,
+                pointsTotal: 86,
+                sections: {
+                    documentacion: 100.00,
+                    infraestructura: 100.00,
+                    ordenLimpieza: 92.31,
+                    personal: 100.00,
+                    almacenamiento: 100.00
+                },
+                observations: [
+                    {
+                        section: 'III. Orden y Limpieza',
+                        itemNum: '1',
+                        criterion: 'Las paredes o columnas del almacén/unidad se encuentran limpias.',
+                        score: 1,
+                        detail: 'Se evidenció paredes internas con presencia de polvo y una rotura en la unidad con placa AYY-824 (Imagen 1) y se encontró un pedazo de papel en la pared de la unidad con placa BHM-745. (Imagen 2)',
+                        photos: [
+                            { label: 'Placa: AYY-824', url: '' },
+                            { label: 'Placa: BHM-745', url: '' }
+                        ]
+                    },
+                    {
+                        section: 'III. Orden y Limpieza',
+                        itemNum: '3',
+                        criterion: 'Los pisos se mantienen limpios (libres de residuos, polvo, líquidos u otros).',
+                        score: 1,
+                        detail: 'Se evidenció piso de la unidad con placa BHM-745 con polvo y residuos. (Imagen 3)',
+                        photos: [
+                            { label: 'Placa: BHM-745', url: '' }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        const EXTRA_THREE_ACCOUNTS = [
+            {
+                id: 'acc-hilti',
+                name: 'HILTI',
+                code: 'DS_Hilti',
+                warehouse: 'ALMACÉN SECOS - HILTI',
+                inspector: 'Periodo Bimestral - SIG RANSA',
+                totalScore: 100.00,
+                pointsObtained: 86,
+                pointsTotal: 86,
+                sections: {
+                    documentacion: 100.00,
+                    infraestructura: 100.00,
+                    ordenLimpieza: 100.00,
+                    personal: 100.00,
+                    almacenamiento: 100.00
+                },
+                observations: []
+            },
+            {
+                id: 'acc-dollarcity',
+                name: 'DOLLARCITY',
+                code: 'DS_Dollarcity',
+                warehouse: 'DISTRIBUCIÓN SECOS - DOLLARCITY',
+                inspector: 'Periodo Bimestral - SIG RANSA',
+                totalScore: 95.35,
+                pointsObtained: 82,
+                pointsTotal: 86,
+                sections: {
+                    documentacion: 100.00,
+                    infraestructura: 88.89,
+                    ordenLimpieza: 92.31,
+                    personal: 100.00,
+                    almacenamiento: 100.00
+                },
+                observations: [
+                    {
+                        section: 'II. Infraestructura',
+                        itemNum: '1',
+                        criterion: 'Las paredes o columnas se encuentran sin agujeros, rajaduras u otros.',
+                        score: 1,
+                        detail: 'Se evidenciaron unidades con maderas rotas y rajaduras en las paredes.',
+                        photos: [
+                            { label: 'Pared madera rota (1)', url: '' },
+                            { label: 'Pared rajada (2)', url: '' }
+                        ]
+                    },
+                    {
+                        section: 'II. Infraestructura',
+                        itemNum: '3',
+                        criterion: 'Los pisos y zócalos no presentan agujeros, grietas o rajaduras.',
+                        score: 1,
+                        detail: 'Se evidenciaron unidades con el piso rajado.',
+                        photos: [
+                            { label: 'Piso rajado (3)', url: '' }
+                        ]
+                    },
+                    {
+                        section: 'III. Orden y Limpieza',
+                        itemNum: '17',
+                        criterion: 'Las unidades de transporte se encuentran limpias y cuentan con mecanismos de seguridad.',
+                        score: 0,
+                        detail: 'Las unidades contaban con polvo y residuos en las paredes y piso.',
+                        photos: [
+                            { label: 'Residuos en piso (4)', url: '' }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 'acc-samsung',
+                name: 'SAMSUNG',
+                code: 'DS_Samsung',
+                warehouse: 'DISTRIBUCIÓN SECOS - SAMSUNG (AWQ-704, AWP-946, AWQ-796, AWP-947)',
+                inspector: 'Periodo Bimestral - SIG RANSA',
+                totalScore: 97.67,
+                pointsObtained: 84,
+                pointsTotal: 86,
+                sections: {
+                    documentacion: 100.00,
+                    infraestructura: 94.44,
+                    ordenLimpieza: 96.15,
+                    personal: 100.00,
+                    almacenamiento: 100.00
+                },
+                observations: [
+                    {
+                        section: 'II. Infraestructura',
+                        itemNum: '1',
+                        criterion: 'Las paredes o columnas se encuentran sin agujeros, rajaduras u otros.',
+                        score: 1,
+                        detail: 'Se evidenció las unidades AWQ-704 (Imagen 1,2) y AWP-946 (Imagen 3,4) con zonas de las paredes desgastadas.',
+                        photos: [
+                            { label: 'Unidad AWQ-704 (Img 1)', url: '' },
+                            { label: 'Unidad AWP-946 (Img 3)', url: '' }
+                        ]
+                    },
+                    {
+                        section: 'III. Orden y Limpieza',
+                        itemNum: '17',
+                        criterion: 'Las unidades de transporte se encuentran limpias y cuentan con mecanismos de seguridad.',
+                        score: 1,
+                        detail: 'Se evidenció polvo en las unidades AWQ-796 (Imagen 1), AWQ-704 (Imagen 2), AWP-946 (Imagen 3) y AWP-947 (Imagen 4).',
+                        photos: [
+                            { label: 'Unidad AWQ-796', url: '' },
+                            { label: 'Unidad AWP-947', url: '' }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        const BIMONTH_MAP = {
+            'DIC-ENE': 'DICIEMBRE - ENERO',
+            'FEB-MAR': 'FEBRERO - MARZO',
+            'ABR-MAY': 'ABRIL - MAYO',
+            'JUN-JUL': 'JUNIO - JULIO',
+            'AGO-SET': 'AGOSTO - SETIEMBRE',
+            'OCT-NOV': 'OCTUBRE - NOVIEMBRE'
+        };
+
+        function safeReadStorage(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                return raw ? JSON.parse(raw) : JSON.parse(JSON.stringify(fallback));
+            } catch (e) {
+                return JSON.parse(JSON.stringify(fallback));
+            }
+        }
+
+        function safeWriteStorage(key, value) {
+            try {
+                localStorage.setItem(key, JSON.stringify(value));
+            } catch (e) {
+                console.warn('Almacenamiento local lleno o restringido:', e);
+            }
+        }
+
+        const state = {
+            periodoCode: 'AGO-SET',
+            periodFormat: 'long',
+            meta: 94,
+            operacion: 'DISTRIBUCIÓN SECOS',
+            prefix: 'DS_',
+            primaryColor: '#009944',
+            goalText: 'SE LOGRÓ LA META',
+            noGoalText: 'NO SE LOGRÓ LA META',
+            barLabel: 'Distribución_Seco',
+            showCover: true,
+            showComp: true,
+            showDivider: true,
+            showObs: true,
+            showPhotos: true,
+            showEnd: true,
+            engineMode: 'auto',
+            apiKeys: safeReadStorage('ransa_bpdt_keys_v8', DEFAULT_API_KEYS),
+            accounts: safeReadStorage('ransa_bpdt_accounts_v8', []),
+            fileQueue: [],
+            dragIndex: null,
+            currentSlide: 0,
+            totalSlides: 0,
+            photoTarget: null
+        };
+
+        // Prevenir que arrastrar archivos fuera del recuadro abra pestañas del navegador
+        window.addEventListener('dragover', (e) => e.preventDefault(), false);
+        window.addEventListener('drop', (e) => {
+            if (e.target && e.target.id === 'pdfInput') return;
+            e.preventDefault();
+            if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                handleNativeFiles(e.dataTransfer.files);
+            }
+        }, false);
+
+        function showToast(msg, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-rose-700' : type === 'info' ? 'bg-slate-800' : 'bg-[#006837]';
+            toast.className = `${bg} text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg transition opacity-100`;
+            toast.textContent = msg;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function getDisplayPeriodo() {
+            if (state.periodFormat === 'short') return state.periodoCode;
+            return BIMONTH_MAP[state.periodoCode] || state.periodoCode;
+        }
+
+        function appendLiveLog(msg, colorClass = 'text-emerald-400') {
+            const box = document.getElementById('live-log');
+            if (!box) return;
+            box.classList.remove('hidden');
+            const line = document.createElement('div');
+            line.className = colorClass;
+            const time = new Date().toLocaleTimeString('es-PE', { hour12: false });
+            line.textContent = `[${time}] ${msg}`;
+            box.appendChild(line);
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.remove('hidden');
+            if (id === 'modal-apikeys') renderApiKeysList();
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (el) el.classList.add('hidden');
+        }
+
+        function formatTitleCase(str) {
+            if (!str) return 'Cuenta';
+            return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+        }
+
+        function cleanAccountName(rawName, fileName = '') {
+            let text = (rawName || '').replace(/\s+/g, ' ').trim();
+            text = text.split('(')[0].trim();
+            if (text.includes('-')) {
+                const parts = text.split('-').map(s => s.trim()).filter(Boolean);
+                text = parts[parts.length - 1];
+            }
+            const badWords = /FRECUENCIA|INICIO|INSPECCI[OÓ]N|BIMESTRAL|BIMENSUAL|CALIFICACI[OÓ]N|ELABORADO|LOCAL|FECHA|HORA|PRESENTACI[OÓ]N/i;
+            if (!text || text.length < 2 || badWords.test(text)) {
+                let fromFile = (fileName || '')
+                    .replace(/\.pdf$/i, '')
+                    .replace(/FCORP-0607|Inspecci[oó]n|BPDT|BPA|BPM|Informe|Resultados/gi, '')
+                    .replace(/[-_]+/g, ' ')
+                    .trim();
+                const words = fromFile.split(/\s+/).filter(w => w.length > 2);
+                text = words.length ? words[words.length - 1] : 'CUENTA';
+            }
+            return text.toUpperCase();
+        }
+
+        // =========================================================================
+        // MANEJO DE ARCHIVOS PDF (SELECCIÓN MÚLTIPLE + DRAG & DROP)
+        // =========================================================================
+        async function handleNativeFiles(fileList) {
+            if (!fileList || fileList.length === 0) return;
+            const pdfs = Array.from(fileList).filter(f => f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf'));
+
+            if (pdfs.length === 0) {
+                showToast('Selecciona archivos en formato PDF.', 'error');
+                return;
+            }
+
+            appendLiveLog(`Recibidos ${pdfs.length} archivo(s) PDF para procesar.`, 'text-sky-300');
+
+            for (const file of pdfs) {
+                const qItem = {
+                    id: 'q-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    name: file.name,
+                    status: 'Procesando...',
+                    detail: ''
+                };
+                state.fileQueue.push(qItem);
+                renderFileQueue();
+
+                try {
+                    const accountData = await processSinglePdfFile(file);
+                    const existingIdx = state.accounts.findIndex(a => a.name === accountData.name);
+                    if (existingIdx !== -1) {
+                        state.accounts[existingIdx] = accountData;
+                    } else {
+                        state.accounts.push(accountData);
+                    }
+                    qItem.status = 'Completado';
+                    qItem.detail = `${accountData.name} (${accountData.totalScore.toFixed(2)}%)`;
+                    appendLiveLog(`✓ ${file.name} → ${accountData.name} (${accountData.totalScore.toFixed(2)}%)`, 'text-emerald-400');
+                } catch (err) {
+                    qItem.status = 'Error';
+                    qItem.detail = err.message || 'No se pudo leer';
+                    appendLiveLog(`✕ Error en ${file.name}: ${qItem.detail}`, 'text-rose-400');
+                }
+
+                renderFileQueue();
+                safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+                renderAccountsList();
+                renderSlides();
+            }
+
+            const inputEl = document.getElementById('pdfInput');
+            if (inputEl) inputEl.value = '';
+            showToast(`Proceso finalizado (${pdfs.length} archivo(s)).`);
+        }
+
+        function renderFileQueue() {
+            const wrapper = document.getElementById('file-queue-wrapper');
+            const list = document.getElementById('file-queue-list');
+            const count = document.getElementById('queue-count');
+            if (!wrapper || !list || !count) return;
+
+            if (state.fileQueue.length === 0) {
+                wrapper.classList.add('hidden');
+                return;
+            }
+            wrapper.classList.remove('hidden');
+            count.textContent = state.fileQueue.length;
+
+            list.innerHTML = state.fileQueue.map(item => {
+                const badgeClass = item.status === 'Completado'
+                    ? 'bg-emerald-100 text-[#006837]'
+                    : item.status === 'Error'
+                    ? 'bg-rose-100 text-rose-700'
+                    : 'bg-amber-100 text-amber-800';
+                return `
+                    <div class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-[11px]">
+                        <span class="truncate font-semibold text-slate-700" title="${item.name}">${item.name}</span>
+                        <span class="px-2 py-0.5 rounded font-bold flex-shrink-0 ${badgeClass}">
+                            ${item.detail || item.status}
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function clearQueueAndLog() {
+            state.fileQueue = [];
+            renderFileQueue();
+            const box = document.getElementById('live-log');
+            if (box) {
+                box.innerHTML = '';
+                box.classList.add('hidden');
+            }
+        }
+
+        // =========================================================================
+        // MOTOR HÍBRIDO: GEMINI API CON ROTACIÓN + EXTRACTOR LOCAL PDF.JS
+        // =========================================================================
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function processSinglePdfFile(file) {
+            if (state.engineMode === 'auto') {
+                const activeKeys = state.apiKeys.filter(k => k.enabled && k.status !== 'exhausted');
+                if (activeKeys.length > 0) {
+                    try {
+                        const base64Pdf = await fileToBase64(file);
+                        for (let i = 0; i < activeKeys.length; i++) {
+                            const keyObj = activeKeys[i];
+                            appendLiveLog(`Consultando IA con ${keyObj.descp}...`, 'text-amber-300');
+                            try {
+                                const aiResult = await queryGeminiWithKey(base64Pdf, keyObj.codigo);
+                                const cleanName = cleanAccountName(aiResult.name, file.name);
+                                return {
+                                    id: 'acc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                                    name: cleanName,
+                                    code: `${state.prefix}${formatTitleCase(cleanName)}`,
+                                    warehouse: aiResult.warehouse || cleanName,
+                                    inspector: aiResult.inspector || 'Inspección FCORP-0607',
+                                    totalScore: Number(aiResult.totalScore) || 100,
+                                    pointsObtained: Number(aiResult.pointsObtained) || 86,
+                                    pointsTotal: Number(aiResult.pointsTotal) || 86,
+                                    sections: {
+                                        documentacion: Number(aiResult.sections?.documentacion ?? 100),
+                                        infraestructura: Number(aiResult.sections?.infraestructura ?? 100),
+                                        ordenLimpieza: Number(aiResult.sections?.ordenLimpieza ?? 100),
+                                        personal: Number(aiResult.sections?.personal ?? 100),
+                                        almacenamiento: Number(aiResult.sections?.almacenamiento ?? 100)
+                                    },
+                                    observations: (aiResult.observations || []).map((o, idx) => ({
+                                        section: o.section || 'III. Orden y Limpieza',
+                                        itemNum: String(o.itemNum || '17'),
+                                        criterion: o.criterion || 'Criterio evaluado en inspección',
+                                        score: Number(o.score ?? 1),
+                                        detail: o.detail || '',
+                                        photos: (o.plates && o.plates.length ? o.plates : [`Evidencia ${idx + 1}`]).map(p => ({ label: p, url: '' }))
+                                    }))
+                                };
+                            } catch (apiErr) {
+                                keyObj.status = 'exhausted';
+                                saveApiKeys();
+                                appendLiveLog(`${keyObj.descp} sin cuota/inválida, saltando a siguiente...`, 'text-rose-300');
+                            }
+                        }
+                    } catch (e) {
+                        console.warn('Error en IA, usando respaldo local:', e);
+                    }
+                }
+            }
+
+            appendLiveLog(`Extrayendo datos y evidencias localmente con PDF.js...`, 'text-sky-300');
+            return await extractLocalWithPdfJs(file);
+        }
+
+        async function queryGeminiWithKey(base64Data, apiKey) {
+            const isVertex = apiKey.startsWith('AQ.');
+            const url = isVertex
+                ? `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`
+                : `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+            const prompt = `Analiza este informe PDF FCORP-0607 de RANSA. Extrae el cliente real de "Almacén :" (ej. DELOSI, KENVUE, SAMSUNG, DOLLARCITY, HILTI), sus puntajes de la tabla I. RESULTADOS y observaciones en JSON estricto:
+{"name":"DELOSI","warehouse":"...","inspector":"...","totalScore":98.84,"pointsObtained":85,"pointsTotal":86,"sections":{"documentacion":100,"infraestructura":100,"ordenLimpieza":96.15,"personal":100,"almacenamiento":100},"observations":[{"section":"III. Orden y Limpieza","itemNum":"17","criterion":"...","score":1,"detail":"...","plates":["AZL-922"]}]}`;
+
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [
+                            { text: prompt },
+                            { inline_data: { mime_type: 'application/pdf', data: base64Data } }
+                        ]
+                    }],
+                    generationConfig: { responseMimeType: 'application/json', temperature: 0.1 }
+                })
+            });
+
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+            return JSON.parse(rawText.replace(/```json|```/gi, '').trim());
+        }
+
+        async function extractLocalWithPdfJs(file) {
+            if (!window.pdfjsLib) {
+                throw new Error('Librería PDF.js aún cargando. Intenta nuevamente en 2 segundos.');
+            }
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+            const buffer = await file.arrayBuffer();
+            const pdf = await window.pdfjsLib.getDocument({ data: buffer }).promise;
+            const pageTexts = [];
+
+            for (let p = 1; p <= pdf.numPages; p++) {
+                const page = await pdf.getPage(p);
+                const content = await page.getTextContent();
+                pageTexts.push(content.items.map(it => it.str).join(' '));
+            }
+
+            const fullText = pageTexts.join('\n');
+            const page1 = pageTexts[0] || fullText;
+
+            let warehouse = '';
+            const almMatch = page1.match(/Almac[eé]n\s*:\s*([A-ZÁÉÍÓÚÑ0-9\s\-]+(?:\([^)]+\))?)/i);
+            if (almMatch) {
+                warehouse = almMatch[1]
+                    .replace(/Frecuencia\s*:.*$/i, '')
+                    .replace(/Calificaci[oó]n.*$/i, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            }
+            const accountName = cleanAccountName(warehouse, file.name);
+
+            const plates = [...new Set((fullText.match(/\b[A-Z0-9]{3}-\d{3}\b/g) || []))];
+            if (!warehouse) {
+                warehouse = plates.length ? `${accountName} (${plates.join(', ')})` : accountName;
+            }
+
+            const dateMatch = page1.match(/(\d{2}\/\d{2}\/\d{4})/);
+            const elabMatch = page1.match(/Elaborado por\s*:\s*([A-Za-zÁÉÍÓÚÑáéíóúñ\s]+?)(?=\s+ACTIVIDADES|\s+Inicio|\s+\d{2}\/)/i);
+            const inspector = `${dateMatch ? dateMatch[1] : ''} ${elabMatch ? '- ' + elabMatch[1].trim() : ''}`.trim() || 'Inspección FCORP-0607';
+
+            const resPage = pageTexts.find(t => /I\.\s*RESULTADOS/i.test(t) && /TOTAL\s+OPERACI[OÓ]N/i.test(t)) || fullText;
+            const getSec = (rx) => {
+                const m = resPage.match(rx);
+                return m ? parseFloat(m[1]) : 100.00;
+            };
+
+            const docPct = getSec(/DOCUMENTACI[OÓ]N\s+\d+\s+\d+\s+(\d+(?:\.\d+)?)%/i);
+            const infPct = getSec(/INFRAESTRUCTURA\s+\d+\s+\d+\s+(\d+(?:\.\d+)?)%/i);
+            const ordPct = getSec(/ORDEN Y LIMPIEZA\s+\d+\s+\d+\s+(\d+(?:\.\d+)?)%/i);
+            const perPct = getSec(/PERSONAL\s+\d+\s+\d+\s+(\d+(?:\.\d+)?)%/i);
+            const almPct = getSec(/ALMACENAMIENTO DE PRODUCTOS\s+\d+\s+\d+\s+(\d+(?:\.\d+)?)%/i);
+
+            let totalScore = 100.00;
+            let pointsTotal = 86;
+            let pointsObtained = 86;
+            const totMatch = resPage.match(/TOTAL\s+OPERACI[OÓ]N\s+(\d+)\s+(\d+)\s+(\d+(?:\.\d+)?)%/i);
+            if (totMatch) {
+                pointsTotal = parseInt(totMatch[1], 10);
+                pointsObtained = parseInt(totMatch[2], 10);
+                totalScore = parseFloat(totMatch[3]);
+            }
+
+            const checklistText = pageTexts.slice(0, 3).join(' ');
+            const observations = [];
+            const obsRx = /(Se evidenci[aóo][^.]+(?:\([^)]+\))?\.?(?:\s*\(Imagen\s*\d+\))?)/gi;
+            let m;
+            const uniqueObs = [];
+            while ((m = obsRx.exec(checklistText)) !== null) {
+                const cleanObs = m[1].replace(/\s+/g, ' ').trim();
+                if (!uniqueObs.some(x => x.slice(0, 35) === cleanObs.slice(0, 35))) {
+                    uniqueObs.push(cleanObs);
+                }
+            }
+
+            const extractedPhotos = await extractPanelPhotosFromPdf(pdf);
+
+            uniqueObs.forEach((detail, idx) => {
+                const obsPlates = [...new Set((detail.match(/\b[A-Z0-9]{3}-\d{3}\b/g) || []))];
+                let itemNum = '17';
+                let criterion = 'Las unidades de transporte se encuentran limpias y cuentan con mecanismos de seguridad.';
+                if (/paredes|columnas/i.test(detail)) {
+                    itemNum = '1';
+                    criterion = 'Las paredes o columnas del almacén/unidad se encuentran limpias.';
+                } else if (/piso/i.test(detail)) {
+                    itemNum = '3';
+                    criterion = 'Los pisos se mantienen limpios (libres de residuos, polvo, líquidos u otros).';
+                }
+
+                const photoEntries = obsPlates.length
+                    ? obsPlates.map((pl, pIdx) => ({
+                        label: `Placa: ${pl}`,
+                        url: extractedPhotos[idx + pIdx] || ''
+                    }))
+                    : [{ label: `Evidencia ${idx + 1}`, url: extractedPhotos[idx] || '' }];
+
+                observations.push({
+                    section: 'III. Orden y Limpieza',
+                    itemNum,
+                    criterion,
+                    score: 1,
+                    detail,
+                    photos: photoEntries
+                });
+            });
+
+            return {
+                id: 'acc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                name: accountName,
+                code: `${state.prefix}${formatTitleCase(accountName)}`,
+                warehouse,
+                inspector,
+                totalScore,
+                pointsObtained,
+                pointsTotal,
+                sections: {
+                    documentacion: docPct,
+                    infraestructura: infPct,
+                    ordenLimpieza: ordPct,
+                    personal: perPct,
+                    almacenamiento: almPct
+                },
+                observations
+            };
+        }
+
+        async function extractPanelPhotosFromPdf(pdf) {
+            const photos = [];
+            try {
+                for (const pageNum of [4, 5]) {
+                    if (pageNum > pdf.numPages) continue;
+                    const page = await pdf.getPage(pageNum);
+                    const viewport = page.getViewport({ scale: 1.5 });
+                    const canvas = document.createElement('canvas');
+                    canvas.width = viewport.width;
+                    canvas.height = viewport.height;
+                    const ctx = canvas.getContext('2d');
+                    await page.render({ canvasContext: ctx, viewport }).promise;
+
+                    const cols = 3;
+                    const rows = 3;
+                    const startX = canvas.width * 0.08;
+                    const endX = canvas.width * 0.92;
+                    const startY = canvas.height * 0.16;
+                    const endY = canvas.height * 0.88;
+                    const cellW = (endX - startX) / cols;
+                    const cellH = (endY - startY) / rows;
+
+                    for (let r = 0; r < rows; r++) {
+                        for (let c = 0; c < cols; c++) {
+                            const cx = Math.floor(startX + c * cellW + cellW * 0.12);
+                            const cy = Math.floor(startY + r * cellH + cellH * 0.18);
+                            const cw = Math.floor(cellW * 0.76);
+                            const ch = Math.floor(cellH * 0.68);
+                            if (cw <= 20 || ch <= 20) continue;
+
+                            const imgData = ctx.getImageData(cx, cy, cw, ch).data;
+                            let colorfulPixels = 0;
+                            const totalPixels = (imgData.length / 4);
+                            for (let i = 0; i < imgData.length; i += 16) {
+                                const rVal = imgData[i];
+                                const gVal = imgData[i + 1];
+                                const bVal = imgData[i + 2];
+                                if (rVal < 215 || gVal < 215 || bVal < 215) {
+                                    colorfulPixels++;
+                                }
+                            }
+                            const density = colorfulPixels / (totalPixels / 4);
+                            if (density > 0.35 && photos.length < 4) {
+                                const cropCanvas = document.createElement('canvas');
+                                cropCanvas.width = cw;
+                                cropCanvas.height = ch;
+                                cropCanvas.getContext('2d').drawImage(canvas, cx, cy, cw, ch, 0, 0, cw, ch);
+                                photos.push(cropCanvas.toDataURL('image/jpeg', 0.8));
+                            }
+                        }
+                    }
+                }
+            } catch (err) {
+                console.warn('No se pudieron recortar fotos del panel:', err);
+            }
+            return photos;
+        }
+
+        // =========================================================================
+        // GESTIÓN Y SINCRONIZACIÓN DE API KEYS (GOOGLE SHEETS)
+        // =========================================================================
+        async function syncApiKeysFromGoogleSheet() {
+            try {
+                showToast('Sincronizando claves desde solo_administrador_Ransa...', 'info');
+                const csvUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=apikeys`;
+                const res = await fetch(csvUrl);
+                if (!res.ok) throw new Error('No se pudo leer la hoja');
+                const csv = await res.text();
+                const lines = csv.split(/\r?\n/).filter(Boolean);
+                const parsed = [];
+                for (let i = 1; i < lines.length; i++) {
+                    const cols = lines[i].split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                    if (cols[1] && cols[1].length > 10) {
+                        parsed.push({
+                            id: 'key-sheet-' + i,
+                            codigo: cols[1],
+                            descp: cols[2] || `clave ${i}`,
+                            status: 'available',
+                            enabled: true
+                        });
+                    }
+                }
+                if (parsed.length > 0) {
+                    state.apiKeys = parsed;
+                    saveApiKeys();
+                    renderApiKeysList();
+                    showToast(`Sincronizadas ${parsed.length} clave(s) desde Excel.`);
+                } else {
+                    showToast('Se mantuvieron las claves actuales.', 'info');
+                }
+            } catch (err) {
+                showToast('Usando claves precargadas localmente.', 'info');
+            }
+        }
+
+        function saveApiKeys() {
+            safeWriteStorage('ransa_bpdt_keys_v8', state.apiKeys);
+            updateApiKeyBadge();
+        }
+
+        function updateApiKeyBadge() {
+            const badge = document.getElementById('active-key-label');
+            if (!badge) return;
+            const avail = state.apiKeys.filter(k => k.enabled && k.status !== 'exhausted').length;
+            badge.textContent = `API Keys (${avail})`;
+        }
+
+        function renderApiKeysList() {
+            const container = document.getElementById('apikeys-list-container');
+            if (!container) return;
+            container.innerHTML = state.apiKeys.map((k, idx) => `
+                <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <span class="font-bold text-slate-800">${k.descp}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${k.status === 'exhausted' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-[#006837]'}">
+                                ${k.status === 'exhausted' ? 'Sin cuota / Error' : 'Disponible'}
+                            </span>
+                        </div>
+                        <p class="font-mono text-[11px] text-slate-500 truncate mt-0.5">${k.codigo.slice(0, 14)}••••••••${k.codigo.slice(-6)}</p>
+                    </div>
+                    <button type="button" onclick="deleteApiKey(${idx})" class="text-rose-600 hover:underline font-bold text-[11px] cursor-pointer">Eliminar</button>
+                </div>
+            `).join('');
+        }
+
+        function addNewApiKey() {
+            const desc = document.getElementById('new-key-desc').value.trim() || `clave ${state.apiKeys.length + 1}`;
+            const code = document.getElementById('new-key-code').value.trim();
+            if (!code) {
+                showToast('Pega un código de API Key válido.', 'error');
+                return;
+            }
+            state.apiKeys.push({
+                id: 'key-' + Date.now(),
+                codigo: code,
+                descp: desc,
+                status: 'available',
+                enabled: true
+            });
+            document.getElementById('new-key-desc').value = '';
+            document.getElementById('new-key-code').value = '';
+            saveApiKeys();
+            renderApiKeysList();
+            showToast('API Key añadida al pool.');
+        }
+
+        function deleteApiKey(idx) {
+            state.apiKeys.splice(idx, 1);
+            saveApiKeys();
+            renderApiKeysList();
+        }
+
+        function resetApiKeysStatus() {
+            state.apiKeys.forEach(k => k.status = 'available');
+            saveApiKeys();
+            renderApiKeysList();
+            showToast('Estado de claves restablecido.');
+        }
+
+        // =========================================================================
+        // GESTIÓN Y ORDENAMIENTO DE CUENTAS (SUBIR / BAJAR / ARRASTRAR)
+        // =========================================================================
+        function renderAccountsList() {
+            const list = document.getElementById('accounts-list');
+            const countEl = document.getElementById('accounts-count');
+            if (!list || !countEl) return;
+            countEl.textContent = state.accounts.length;
+
+            if (state.accounts.length === 0) {
+                list.innerHTML = `
+                    <div class="border border-dashed border-slate-300 rounded-xl p-5 text-center space-y-1.5 bg-slate-50">
+                        <p class="text-xs font-bold text-slate-600">0 cuentas cargadas</p>
+                        <p class="text-[11px] text-slate-400">Sube tus PDFs <strong>FCORP-0607</strong> arriba para generar las diapositivas automáticamente.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = state.accounts.map((acc, idx) => {
+                const passed = acc.totalScore >= state.meta;
+                const isFirst = idx === 0;
+                const isLast = idx === state.accounts.length - 1;
+                return `
+                    <div
+                        draggable="true"
+                        ondragstart="onAccountDragStart(event, ${idx})"
+                        ondragover="onAccountDragOver(event)"
+                        ondrop="onAccountDrop(event, ${idx})"
+                        class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white hover:border-emerald-400 transition flex items-center justify-between gap-2 cursor-grab active:cursor-grabbing"
+                    >
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-slate-400 font-black text-sm select-none px-0.5" title="Arrastra para mover">⋮⋮</span>
+                            <div class="flex flex-col gap-0.5">
+                                <button type="button" onclick="moveAccount(${idx}, -1)" ${isFirst ? 'disabled' : ''} class="text-[10px] leading-none px-1.5 py-0.5 rounded ${isFirst ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-emerald-100 hover:text-[#006837] cursor-pointer'}" title="Subir">▲</button>
+                                <button type="button" onclick="moveAccount(${idx}, 1)" ${isLast ? 'disabled' : ''} class="text-[10px] leading-none px-1.5 py-0.5 rounded ${isLast ? 'text-slate-300 cursor-not-allowed' : 'text-slate-600 hover:bg-emerald-100 hover:text-[#006837] cursor-pointer'}" title="Bajar">▼</button>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[10px] font-black text-slate-400">#${idx + 1}</span>
+                                    <span class="font-bold text-xs text-slate-800 truncate">${acc.name}</span>
+                                    <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full ${passed ? 'bg-emerald-100 text-[#006837]' : 'bg-rose-100 text-rose-700'}">
+                                        ${acc.totalScore.toFixed(2)}%
+                                    </span>
+                                </div>
+                                <p class="text-[11px] text-slate-500 truncate mt-0.5">${acc.code} • ${acc.observations.length} obs.</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 flex-shrink-0">
+                            <button type="button" onclick="openAccountModal('${acc.id}')" class="p-1.5 text-slate-500 hover:text-[#009944] hover:bg-emerald-50 rounded-lg cursor-pointer" title="Editar">✎</button>
+                            <button type="button" onclick="deleteAccount(${idx})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer" title="Eliminar">🗑</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function moveAccount(idx, dir) {
+            const target = idx + dir;
+            if (target < 0 || target >= state.accounts.length) return;
+            const tmp = state.accounts[idx];
+            state.accounts[idx] = state.accounts[target];
+            state.accounts[target] = tmp;
+            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            renderAccountsList();
+            renderSlides();
+        }
+
+        function onAccountDragStart(e, idx) {
+            state.dragIndex = idx;
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function onAccountDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+        }
+
+        function onAccountDrop(e, targetIdx) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (state.dragIndex === null || state.dragIndex === targetIdx) return;
+            const moved = state.accounts.splice(state.dragIndex, 1)[0];
+            state.accounts.splice(targetIdx, 0, moved);
+            state.dragIndex = null;
+            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            renderAccountsList();
+            renderSlides();
+            showToast(`Orden actualizado: ${moved.name} en posición #${targetIdx + 1}`);
+        }
+
+        function sortAccountsByScoreDesc() {
+            state.accounts.sort((a, b) => b.totalScore - a.totalScore);
+            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            renderAccountsList();
+            renderSlides();
+            showToast('Ordenado de Mayor a Menor %');
+        }
+
+        function sortAccountsByNameAsc() {
+            state.accounts.sort((a, b) => a.name.localeCompare(b.name));
+            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            renderAccountsList();
+            renderSlides();
+            showToast('Ordenado alfabéticamente');
+        }
+
+        function deleteAccount(idx) {
+            state.accounts.splice(idx, 1);
+            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            renderAccountsList();
+            renderSlides();
+        }
+
+        function clearAllAccounts() {
+            state.accounts = [];
+            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            renderAccountsList();
+            renderSlides();
+            showToast('Presentación vaciada (0 cuentas).', 'info');
+        }
+
+        function loadExampleAccounts() {
+            state.accounts = JSON.parse(JSON.stringify(EXAMPLE_ACCOUNTS));
+            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            renderAccountsList();
+            renderSlides();
+            showToast('Ejemplo DELOSI y KENVUE cargado (8 láminas).');
+        }
+
+        function loadFiveExampleAccounts() {
+            const five = [
+                EXTRA_THREE_ACCOUNTS[0], // HILTI
+                EXAMPLE_ACCOUNTS[0],      // DELOSI
+                EXAMPLE_ACCOUNTS[1],      // KENVUE
+                EXTRA_THREE_ACCOUNTS[1], // DOLLARCITY
+                EXTRA_THREE_ACCOUNTS[2]  // SAMSUNG
+            ];
+            state.accounts = JSON.parse(JSON.stringify(five));
+            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            renderAccountsList();
+            renderSlides();
+            showToast('5 Cuentas cargadas (13 láminas completas).');
+        }
+
+        // =========================================================================
+        // MODAL DE EDICIÓN / CREACIÓN MANUAL DE CUENTA
+        // =========================================================================
+        function openAccountModal(accountId = null) {
+            const title = document.getElementById('account-modal-title');
+            const obsContainer = document.getElementById('modal-observations-list');
+            obsContainer.innerHTML = '';
+
+            if (accountId) {
+                const acc = state.accounts.find(a => a.id === accountId);
+                if (!acc) return;
+                title.textContent = `Editar Cuenta: ${acc.name}`;
+                document.getElementById('edit-account-id').value = acc.id;
+                document.getElementById('acc-name').value = acc.name;
+                document.getElementById('acc-code').value = acc.code;
+                document.getElementById('acc-total').value = acc.totalScore;
+                document.getElementById('acc-warehouse').value = acc.warehouse;
+                document.getElementById('acc-inspector').value = acc.inspector;
+                document.getElementById('sec-doc').value = acc.sections.documentacion;
+                document.getElementById('sec-inf').value = acc.sections.infraestructura;
+                document.getElementById('sec-ord').value = acc.sections.ordenLimpieza;
+                document.getElementById('sec-per').value = acc.sections.personal;
+                document.getElementById('sec-alm').value = acc.sections.almacenamiento;
+                acc.observations.forEach(o => addObservationField(o));
+            } else {
+                title.textContent = 'Agregar Nueva Cuenta Manualmente';
+                document.getElementById('edit-account-id').value = '';
+                document.getElementById('acc-name').value = '';
+                document.getElementById('acc-code').value = '';
+                document.getElementById('acc-total').value = '98.84';
+                document.getElementById('acc-warehouse').value = '';
+                document.getElementById('acc-inspector').value = '';
+                document.getElementById('sec-doc').value = '100';
+                document.getElementById('sec-inf').value = '100';
+                document.getElementById('sec-ord').value = '100';
+                document.getElementById('sec-per').value = '100';
+                document.getElementById('sec-alm').value = '100';
+            }
+            openModal('modal-account');
+        }
+
+        function addObservationField(obs = { section: 'III. Orden y Limpieza', itemNum: '17', criterion: '', score: 1, detail: '' }) {
+            const container = document.getElementById('modal-observations-list');
+            const row = document.createElement('div');
+            row.className = 'obs-row border border-slate-200 rounded-xl p-3 bg-slate-50 space-y-2';
+            row.innerHTML = `
+                <div class="grid grid-cols-12 gap-2">
+                    <input type="text" class="obs-sec col-span-5 text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-white" value="${obs.section || 'III. Orden y Limpieza'}" placeholder="Sección">
+                    <input type="text" class="obs-item col-span-2 text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-white text-center font-bold" value="${obs.itemNum || '17'}" placeholder="Ítem">
+                    <select class="obs-score col-span-4 text-xs border border-slate-300 rounded-lg px-2 py-1.5 bg-white font-bold">
+                        <option value="1" ${obs.score == 1 ? 'selected' : ''}>1 pt (Parcial)</option>
+                        <option value="0" ${obs.score == 0 ? 'selected' : ''}>0 pts (No Cumple)</option>
+                    </select>
+                    <button type="button" onclick="this.closest('.obs-row').remove()" class="col-span-1 text-rose-600 font-bold text-xs cursor-pointer">✕</button>
+                </div>
+                <input type="text" class="obs-crit w-full text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" value="${obs.criterion || ''}" placeholder="Criterio evaluado">
+                <textarea rows="2" class="obs-det w-full text-xs border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white" placeholder="Detalle de observación y placas...">${obs.detail || ''}</textarea>
+            `;
+            container.appendChild(row);
+        }
+
+        function saveAccountModal(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-account-id').value;
+            const rawName = document.getElementById('acc-name').value.trim().toUpperCase();
+            const code = document.getElementById('acc-code').value.trim() || `${state.prefix}${formatTitleCase(rawName)}`;
+            const totalScore = parseFloat(document.getElementById('acc-total').value) || 0;
+
+            const existing = id ? state.accounts.find(a => a.id === id) : null;
+            const obsRows = Array.from(document.querySelectorAll('#modal-observations-list .obs-row'));
+            const observations = obsRows.map((r, i) => {
+                const detail = r.querySelector('.obs-det').value.trim();
+                const plates = [...new Set((detail.match(/\b[A-Z0-9]{3}-\d{3}\b/g) || []))];
+                const prevPhotos = existing?.observations?.[i]?.photos;
+                return {
+                    section: r.querySelector('.obs-sec').value.trim() || 'III. Orden y Limpieza',
+                    itemNum: r.querySelector('.obs-item').value.trim() || '17',
+                    criterion: r.querySelector('.obs-crit').value.trim() || 'Criterio evaluado',
+                    score: parseInt(r.querySelector('.obs-score').value, 10),
+                    detail,
+                    photos: prevPhotos && prevPhotos.length
+                        ? prevPhotos
+                        : (plates.length ? plates.map(p => ({ label: `Placa: ${p}`, url: '' })) : [{ label: `Evidencia ${i + 1}`, url: '' }])
+                };
+            });
+
+            const obj = {
+                id: id || ('acc-' + Date.now()),
+                name: rawName,
+                code,
+                warehouse: document.getElementById('acc-warehouse').value.trim() || rawName,
+                inspector: document.getElementById('acc-inspector').value.trim() || 'Inspección FCORP-0607',
+                totalScore,
+                pointsObtained: Math.round((totalScore / 100) * 86),
+                pointsTotal: 86,
+                sections: {
+                    documentacion: parseFloat(document.getElementById('sec-doc').value) || 0,
+                    infraestructura: parseFloat(document.getElementById('sec-inf').value) || 0,
+                    ordenLimpieza: parseFloat(document.getElementById('sec-ord').value) || 0,
+                    personal: parseFloat(document.getElementById('sec-per').value) || 0,
+                    almacenamiento: parseFloat(document.getElementById('sec-alm').value) || 0
+                },
+                observations
+            };
+
+            if (id) {
+                const idx = state.accounts.findIndex(a => a.id === id);
+                if (idx !== -1) state.accounts[idx] = obj;
+            } else {
+                state.accounts.push(obj);
+            }
+
+            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            renderAccountsList();
+            renderSlides();
+            closeModal('modal-account');
+            showToast(`Cuenta ${rawName} guardada.`);
+        }
+
+        // =========================================================================
+        // EVIDENCIAS FOTOGRÁFICAS (CLIC O CTRL+V)
+        // =========================================================================
+        function openPhotoUploader(accId, obsIdx, photoIdx) {
+            state.photoTarget = { accId, obsIdx, photoIdx };
+            const acc = state.accounts.find(a => a.id === accId);
+            const photo = acc?.observations?.[obsIdx]?.photos?.[photoIdx];
+            if (!photo) return;
+            document.getElementById('photo-modal-subtitle').textContent = `${acc.name} • Ítem ${acc.observations[obsIdx].itemNum}`;
+            document.getElementById('evidence-plate-input').value = photo.label || '';
+            openModal('modal-photo');
+        }
+
+        function handleEvidenceImageFile(file) {
+            if (!file || !state.photoTarget) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                const { accId, obsIdx, photoIdx } = state.photoTarget;
+                const acc = state.accounts.find(a => a.id === accId);
+                if (acc?.observations?.[obsIdx]?.photos?.[photoIdx]) {
+                    acc.observations[obsIdx].photos[photoIdx].url = reader.result;
+                    safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+                    renderSlides();
+                    showToast('Foto cargada en la diapositiva.');
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function updateEvidenceLabel(val) {
+            if (!state.photoTarget) return;
+            const { accId, obsIdx, photoIdx } = state.photoTarget;
+            const acc = state.accounts.find(a => a.id === accId);
+            if (acc?.observations?.[obsIdx]?.photos?.[photoIdx]) {
+                acc.observations[obsIdx].photos[photoIdx].label = val;
+                safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+                renderSlides();
+            }
+        }
+
+        function removeEvidencePhoto() {
+            if (!state.photoTarget) return;
+            const { accId, obsIdx, photoIdx } = state.photoTarget;
+            const acc = state.accounts.find(a => a.id === accId);
+            if (acc?.observations?.[obsIdx]?.photos?.[photoIdx]) {
+                acc.observations[obsIdx].photos[photoIdx].url = '';
+                safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+                renderSlides();
+                showToast('Foto eliminada.', 'info');
+            }
+        }
+
+        window.addEventListener('paste', (e) => {
+            if (!state.photoTarget) return;
+            const items = e.clipboardData?.items || [];
+            for (const it of items) {
+                if (it.type.startsWith('image/')) {
+                    handleEvidenceImageFile(it.getAsFile());
+                    break;
+                }
+            }
+        });
+
+        // =========================================================================
+        // ACTUALIZACIÓN DE CONFIGURACIÓN Y RENDERIZADO DE DIAPOSITIVAS
+        // =========================================================================
+        function updateQuickConfig() {
+            state.periodoCode = document.getElementById('input-periodo').value || 'AGO-SET';
+            state.meta = parseFloat(document.getElementById('input-meta').value) || 94;
+            state.operacion = document.getElementById('input-operacion').value || 'DISTRIBUCIÓN SECOS';
+            renderSlides();
+        }
+
+        function syncPeriodoSelectLabels() {
+            const selectEl = document.getElementById('input-periodo');
+            if (!selectEl) return;
+            Array.from(selectEl.options).forEach(opt => {
+                opt.textContent = state.periodFormat === 'short'
+                    ? opt.value
+                    : (BIMONTH_MAP[opt.value] || opt.value);
+            });
+        }
+
+        function syncConfigFromModal() {
+            state.periodFormat = document.getElementById('cfg-period-format').value || 'long';
+            state.prefix = document.getElementById('cfg-prefix').value || 'DS_';
+            state.goalText = document.getElementById('cfg-goal-text').value || 'SE LOGRÓ LA META';
+            state.noGoalText = document.getElementById('cfg-nogoal-text').value || 'NO SE LOGRÓ LA META';
+            state.barLabel = document.getElementById('cfg-bar-label').value || 'Distribución_Seco';
+
+            const colorPicker = document.getElementById('cfg-primary-color');
+            if (colorPicker) {
+                state.primaryColor = colorPicker.value || '#009944';
+                const hexLabel = document.getElementById('cfg-color-hex');
+                if (hexLabel) hexLabel.textContent = state.primaryColor.toUpperCase();
+            }
+
+            state.showCover = document.getElementById('cfg-show-cover').checked;
+            state.showComp = document.getElementById('cfg-show-comp').checked;
+            state.showDivider = document.getElementById('cfg-show-divider').checked;
+            state.showObs = document.getElementById('cfg-show-obs').checked;
+            state.showPhotos = document.getElementById('cfg-show-photos').checked;
+            state.showEnd = document.getElementById('cfg-show-end').checked;
+
+            syncPeriodoSelectLabels();
+            state.accounts.forEach(acc => {
+                acc.code = `${state.prefix}${formatTitleCase(acc.name)}`;
+            });
+            safeWriteStorage('ransa_bpdt_accounts_v8', state.accounts);
+            renderAccountsList();
+            renderSlides();
+        }
+
+        function formatSpanishNames(names) {
+            if (!names.length) return 'EN ESPERA DE INFORMES PDF FCORP-0607';
+            if (names.length === 1) return names[0];
+            return `${names.slice(0, -1).join(', ')} Y ${names[names.length - 1]}`;
+        }
+
+        function renderSlideFooter(pageNum, totalPages, darkBg = false) {
+            const numColor = darkBg ? '#E2E8F0' : '#64748B';
+            const ransaTextColor = darkBg ? '#FFFFFF' : state.primaryColor;
+            return `
+                <div class="flex items-center justify-end gap-3 pt-1.5 mt-auto">
+                    <span class="text-[11px] font-bold" style="color:${numColor} !important;">${pageNum} / ${totalPages}</span>
+                    <div class="inline-flex items-center gap-1 font-black tracking-wider text-base" style="color:${ransaTextColor} !important;">
+                        <span class="text-white px-1 py-0.2 rounded text-xs font-extrabold" style="background-color:#F37021 !important;">R</span><span style="color:${ransaTextColor} !important;">RANSA</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderSlides() {
+            const container = document.getElementById('slides-container');
+            if (!container) return;
+            const displayPeriodo = getDisplayPeriodo();
+            const brandGreen = state.primaryColor || '#009944';
+            const rawSlides = [];
+
+            // 1. PORTADA
+            if (state.showCover) {
+                const avg = state.accounts.length
+                    ? (state.accounts.reduce((s, a) => s + a.totalScore, 0) / state.accounts.length).toFixed(2)
+                    : '0.00';
+
+                rawSlides.push((pageNum, totalPages) => `
+                    <section id="slide-item-${pageNum}" class="slide-aspect justify-between" style="background-color:#FFFFFF !important;">
+                        <div class="h-3 w-full" style="background-color:${brandGreen} !important;"></div>
+                        <div class="flex-1 grid grid-cols-12 items-center px-10 sm:px-14 gap-8">
+                            <div class="col-span-12 sm:col-span-7 space-y-5">
+                                <div class="inline-flex items-center gap-2 text-white px-4 py-2 rounded-xl font-black text-2xl tracking-wider shadow-sm" style="background-color:${brandGreen} !important;">
+                                    <span class="text-white px-2 py-0.5 rounded text-lg" style="background-color:#F37021 !important;">R</span>RANSA
+                                </div>
+                                <div class="space-y-2">
+                                    <span class="inline-block text-xs font-extrabold uppercase tracking-widest px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-[#F37021]">
+                                        Sistema Integrado de Gestión • FCORP-0607
+                                    </span>
+                                    <h2 class="text-3xl sm:text-5xl font-black text-slate-800 leading-tight">
+                                        RESULTADOS DE<br>
+                                        <span style="color:${brandGreen} !important;">INSPECCIÓN DE BPDT</span>
+                                    </h2>
+                                    <p class="text-lg sm:text-xl font-bold tracking-wide uppercase pt-1 text-[#F37021]">
+                                        PERIODO ${displayPeriodo}
+                                    </p>
+                                </div>
+                                <div class="pt-3 flex flex-wrap items-center gap-3 text-xs text-slate-500">
+                                    <div class="bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-lg">
+                                        <span class="block text-[10px] uppercase font-bold text-slate-400">Operación</span>
+                                        <span class="font-bold text-slate-700">${state.operacion}</span>
+                                    </div>
+                                    <div class="bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-lg">
+                                        <span class="block text-[10px] uppercase font-bold text-slate-400">Meta Corporativa</span>
+                                        <span class="font-extrabold" style="color:${brandGreen} !important;">${state.meta}%</span>
+                                    </div>
+                                    <div class="bg-slate-50 border border-slate-200 px-3.5 py-2 rounded-lg">
+                                        <span class="block text-[10px] uppercase font-bold text-slate-400">Cuentas Evaluadas</span>
+                                        <span class="font-bold text-slate-700">${state.accounts.length} Almacenes</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="hidden sm:flex col-span-5 justify-center">
+                                <div class="w-full max-w-xs aspect-square rounded-3xl p-6 text-white flex flex-col justify-between shadow-xl" style="background-color:${brandGreen} !important;">
+                                    <div class="flex justify-between items-start">
+                                        <span class="text-xs font-bold uppercase tracking-wider px-3 py-1 rounded-full" style="background-color:#006837 !important;">Calidad & Inocuidad</span>
+                                        <span class="w-8 h-8 rounded-full flex items-center justify-center font-black" style="background-color:#F37021 !important;">✓</span>
+                                    </div>
+                                    <div class="my-auto text-center">
+                                        <div class="text-5xl font-black tracking-tight">BPDT</div>
+                                        <p class="text-xs text-emerald-100 mt-1">Buenas Prácticas de Distribución y Transporte</p>
+                                    </div>
+                                    <div class="rounded-xl p-3 text-xs flex justify-between items-center" style="background-color:#006837 !important;">
+                                        <span>Cumplimiento Promedio</span>
+                                        <span class="font-black text-base text-amber-300">${avg}%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="px-10 py-2.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+                            <span class="text-[11px] font-semibold text-slate-500">Operaciones Logísticas • ${state.operacion}</span>
+                            ${renderSlideFooter(pageNum, totalPages, false)}
+                        </div>
+                    </section>
+                `);
+            }
+
+            // 2. COMPARATIVO POR DISTRIBUCIÓN SECOS
+            if (state.showComp) {
+                const metaBottomPx = Math.min(Math.max(state.meta, 5), 100) * 2.2;
+                const barsHtml = state.accounts.map(acc => {
+                    const hPct = Math.min(Math.max(acc.totalScore, 5), 100);
+                    const passed = acc.totalScore >= state.meta;
+                    return `
+                        <div class="flex-1 flex flex-col items-center justify-end max-w-[135px]">
+                            <div class="mb-1.5 text-slate-700 text-xs font-bold px-3 py-0.5 rounded-md" style="background-color:#FAD7A0 !important;">
+                                ${state.meta} %
+                            </div>
+                            <div class="w-full h-[220px] flex items-end justify-center relative">
+                                <div style="height: ${hPct}%; background-color: ${passed ? brandGreen : '#DC2626'} !important;" class="w-20 sm:w-24 rounded-t-xs flex items-start justify-center pt-3">
+                                    <span class="bg-white text-slate-800 text-xs font-extrabold px-2 py-0.5 rounded">
+                                        ${acc.totalScore.toFixed(2)}%
+                                    </span>
+                                </div>
+                            </div>
+                            <span class="mt-2.5 text-xs font-bold text-slate-600 text-center truncate w-full">${acc.code}</span>
+                        </div>
+                    `;
+                }).join('');
+
+                rawSlides.push((pageNum, totalPages) => `
+                    <section id="slide-item-${pageNum}" class="slide-aspect justify-between px-10 py-6" style="background-color:#FFFFFF !important;">
+                        <div class="text-center space-y-1">
+                            <h2 class="text-2xl sm:text-3xl font-black uppercase tracking-wide" style="color:${brandGreen} !important;">
+                                COMPARATIVO POR ${state.operacion}
+                            </h2>
+                            <p class="text-xl sm:text-2xl font-black uppercase tracking-wide text-[#F37021]">
+                                ${displayPeriodo}
+                            </p>
+                        </div>
+
+                        <div class="max-w-4xl w-full mx-auto my-auto space-y-3">
+                            <div class="w-full px-4 py-1.5 text-white font-extrabold text-sm sm:text-base" style="background-color:${brandGreen} !important;">
+                                % BPA Bimestral Año por Cuenta
+                            </div>
+
+                            <div class="flex items-center gap-5 text-xs font-bold text-slate-600 px-1">
+                                <span class="flex items-center gap-1.5">
+                                    <span class="w-3.5 h-3.5 rounded-full inline-block" style="background-color:${brandGreen} !important;"></span> % BPA Mensual
+                                </span>
+                                <span class="flex items-center gap-1.5">
+                                    <span class="w-3.5 h-3.5 rounded-full inline-block" style="background-color:#F37021 !important;"></span> % Meta
+                                </span>
+                            </div>
+
+                            <div class="relative pt-7 pb-1 pl-12 pr-4">
+                                <div class="absolute left-12 right-4 top-7 h-[220px] flex flex-col justify-between pointer-events-none">
+                                    <div class="border-b border-dotted border-slate-300 w-full relative">
+                                        <span class="absolute -left-12 -top-2 text-xs font-semibold text-slate-500">100 %</span>
+                                    </div>
+                                    <div class="border-b border-dotted border-slate-300 w-full relative">
+                                        <span class="absolute -left-11 -top-2 text-xs font-semibold text-slate-500">50 %</span>
+                                    </div>
+                                    <div class="border-b border-slate-300 w-full relative">
+                                        <span class="absolute -left-9 -top-2 text-xs font-semibold text-slate-500">0 %</span>
+                                    </div>
+                                </div>
+
+                                ${state.accounts.length > 0 ? `
+                                    <div style="bottom: calc(${metaBottomPx}px + 28px); border-color:#F37021 !important;" class="absolute left-20 right-12 border-t-[4px] z-30 pointer-events-none"></div>
+                                ` : ''}
+
+                                <div class="relative z-20 flex items-end justify-around gap-3">
+                                    ${barsHtml || `
+                                        <div class="w-full py-12 text-center bg-slate-50 rounded-xl border border-dashed border-slate-300">
+                                            <p class="text-sm font-bold text-slate-600">Sin cuentas cargadas aún</p>
+                                            <p class="text-xs text-slate-400 mt-1">Importa tus PDFs FCORP-0607 en el panel izquierdo para ver el comparativo aquí.</p>
+                                        </div>
+                                    `}
+                                </div>
+                            </div>
+                        </div>
+
+                        ${renderSlideFooter(pageNum, totalPages, false)}
+                    </section>
+                `);
+            }
+
+            // 3. CARÁTULA DE SECCIÓN CON FONDO VERDE SÓLIDO (#009944), CINTA BLANCA FLECHA Y LOGO RANSA BLANCO ABAJO
+            if (state.showDivider) {
+                const namesBanner = formatSpanishNames(state.accounts.map(a => a.name));
+                rawSlides.push((pageNum, totalPages) => `
+                    <section id="slide-item-${pageNum}" class="slide-aspect text-white justify-between px-12 sm:px-16 py-6 relative" style="background-color:${brandGreen} !important;">
+                        <div></div>
+                        <div class="max-w-4xl space-y-6 my-auto">
+                            <h2 class="text-3xl sm:text-5xl font-black tracking-tight uppercase leading-tight text-white">
+                                RESULTADOS DE<br>${state.operacion}
+                            </h2>
+                            <div class="inline-block max-w-full">
+                                <div class="py-3 pl-5 pr-10 font-black text-sm sm:text-lg tracking-wide uppercase shadow-md"
+                                     style="background-color:#FFFFFF !important; color:#F37021 !important; clip-path: polygon(0% 0%, calc(100% - 22px) 0%, 100% 50%, calc(100% - 22px) 100%, 0% 100%);">
+                                    ${namesBanner}
+                                </div>
+                            </div>
+                        </div>
+                        ${renderSlideFooter(pageNum, totalPages, true)}
+                    </section>
+                `);
+            }
+
+            // 4. LÁMINAS INDIVIDUALES POR CUENTA
+            state.accounts.forEach(acc => {
+                const passed = acc.totalScore >= state.meta;
+                const secRows = [
+                    { label: '%Documentación', val: acc.sections.documentacion, color: '#006837' },
+                    { label: '%Infraestructura interna', val: acc.sections.infraestructura, color: brandGreen },
+                    { label: '%Orden y limpieza', val: acc.sections.ordenLimpieza, color: '#22C55E' },
+                    { label: '%Personal', val: acc.sections.personal, color: '#F59E0B' },
+                    { label: '%Alm de productos', val: acc.sections.almacenamiento, color: '#FCD34D' }
+                ];
+
+                const hBarsHtml = secRows.map(s => `
+                    <div class="flex items-center gap-2 h-4">
+                        <div class="flex-1 bg-slate-100 h-3.5 overflow-hidden">
+                            <div style="width: ${Math.min(s.val, 100)}%; background-color: ${s.color} !important;" class="h-full"></div>
+                        </div>
+                        <span class="text-[11px] font-bold text-slate-700 w-14 text-right bg-slate-100 px-1 rounded">${s.val.toFixed(2)} %</span>
+                    </div>
+                `).join('');
+
+                const legendHtml = secRows.map(s => `
+                    <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-600">
+                        <span class="w-3 h-3 rounded-full flex-shrink-0 inline-block" style="background-color: ${s.color} !important;"></span>
+                        <span class="truncate">${s.label}</span>
+                    </div>
+                `).join('');
+
+                const obsRowsHtml = acc.observations.map(obs => `
+                    <tr class="border-b border-slate-200 text-[11px]">
+                        <td class="py-1.5 px-2.5 font-bold text-slate-700 whitespace-nowrap">${obs.section}</td>
+                        <td class="py-1.5 px-2 font-extrabold text-center text-slate-800">${obs.itemNum}</td>
+                        <td class="py-1.5 px-2.5 text-slate-600">${obs.criterion}</td>
+                        <td class="py-1.5 px-2 font-black text-center ${obs.score === 0 ? 'text-rose-600' : 'text-amber-600'}">${obs.score}</td>
+                        <td class="py-1.5 px-2.5 font-semibold text-slate-800 bg-amber-50">${obs.detail}</td>
+                    </tr>
+                `).join('');
+
+                rawSlides.push((pageNum, totalPages) => `
+                    <section id="slide-item-${pageNum}" class="slide-aspect justify-between px-9 py-5" style="background-color:#FFFFFF !important;">
+                        <div class="flex items-center justify-between">
+                            <h2 class="text-2xl sm:text-3xl font-black uppercase tracking-wide" style="color:${brandGreen} !important;">
+                                RESULTADOS – <span class="text-[#F37021]">${acc.name}</span>
+                            </h2>
+                            <span class="text-[11px] font-semibold text-slate-400 truncate max-w-md">${acc.warehouse}</span>
+                        </div>
+
+                        <div class="grid grid-cols-12 gap-6 items-start my-auto pt-1">
+                            <!-- Izquierda -->
+                            <div class="col-span-12 sm:col-span-5 flex flex-col">
+                                <div class="w-full px-3 py-1 text-white font-extrabold text-xs sm:text-sm" style="background-color:${brandGreen} !important;">
+                                    % BPA Bimestral Año por Almacén
+                                </div>
+                                <div class="flex items-center gap-4 text-[11px] font-bold text-slate-600 mt-2 mb-1">
+                                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full inline-block" style="background-color:${brandGreen} !important;"></span> % BPA Mensual</span>
+                                    <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-full inline-block" style="background-color:#F37021 !important;"></span> % Meta</span>
+                                </div>
+
+                                <div class="relative pt-6 pb-1 pl-10 pr-4">
+                                    <div class="absolute left-10 right-4 top-6 h-[155px] flex flex-col justify-between pointer-events-none">
+                                        <div class="border-b border-dotted border-slate-300 w-full relative"><span class="absolute -left-10 -top-2 text-[10px] font-semibold text-slate-500">100 %</span></div>
+                                        <div class="border-b border-dotted border-slate-300 w-full relative"><span class="absolute -left-9 -top-2 text-[10px] font-semibold text-slate-500">50 %</span></div>
+                                        <div class="border-b border-slate-300 w-full relative"><span class="absolute -left-7 -top-2 text-[10px] font-semibold text-slate-500">0 %</span></div>
+                                    </div>
+
+                                    <div style="bottom: calc(${Math.min(state.meta, 100) * 1.55}px + 22px);" class="absolute left-14 right-2 z-30 flex items-center pointer-events-none">
+                                        <div class="flex-1 border-t-[3px] border-red-600 relative">
+                                            <span class="absolute -right-1 -top-[6px] text-red-600 text-[10px] leading-none">▶</span>
+                                        </div>
+                                        <span class="ml-2 text-xs font-black text-blue-700 tracking-wide">META</span>
+                                    </div>
+
+                                    <div class="relative z-20 h-[155px] flex flex-col items-center justify-end">
+                                        <div class="mb-1 text-slate-700 text-[11px] font-bold px-2.5 py-0.5 rounded" style="background-color:#FAD7A0 !important;">${state.meta} %</div>
+                                        <div style="height: ${Math.min(acc.totalScore, 100)}%; background-color: ${passed ? brandGreen : '#DC2626'} !important;" class="w-20 rounded-t-xs flex items-start justify-center pt-2">
+                                            <span class="bg-white text-slate-800 text-[11px] font-extrabold px-1.5 py-0.5 rounded">${acc.totalScore.toFixed(2)} %</span>
+                                        </div>
+                                    </div>
+                                    <div class="text-center text-[11px] font-semibold text-slate-600 mt-1.5">${state.barLabel}</div>
+                                </div>
+
+                                <div class="mt-2 py-1.5 px-3 text-center font-black text-sm sm:text-base tracking-wide uppercase"
+                                     style="background-color:${passed ? '#FFF200' : '#FEE2E2'} !important; color:${passed ? brandGreen : '#B91C1C'} !important;">
+                                    ${passed ? state.goalText : state.noGoalText}
+                                </div>
+                            </div>
+
+                            <!-- Derecha -->
+                            <div class="col-span-12 sm:col-span-7 flex flex-col">
+                                <div class="w-full px-3 py-1 text-white font-extrabold text-xs sm:text-sm flex justify-between items-center" style="background-color:${brandGreen} !important;">
+                                    <span>BPA Detalle Mes Actual en %</span>
+                                    <span class="text-[11px] font-normal text-emerald-100">Puntaje: ${acc.pointsObtained}/${acc.pointsTotal}</span>
+                                </div>
+
+                                <div class="mt-3 border border-slate-100 rounded-lg p-3 bg-white">
+                                    <div class="grid grid-cols-12 gap-3 items-center">
+                                        <div class="col-span-2 text-[11px] font-bold text-slate-700 truncate" title="${acc.code}">${acc.code}</div>
+                                        <div class="col-span-6 space-y-1 border-l border-slate-200 pl-2">${hBarsHtml}</div>
+                                        <div class="col-span-4 space-y-1.5 pl-1">${legendHtml}</div>
+                                    </div>
+                                </div>
+
+                                ${state.showObs && acc.observations.length > 0 ? `
+                                    <div class="mt-3 border border-slate-200 rounded-lg overflow-hidden">
+                                        <div class="bg-slate-100 px-2.5 py-1 text-[10px] font-extrabold text-slate-700 uppercase flex justify-between items-center">
+                                            <span>Observación Registrada</span>
+                                            <button type="button" onclick="openAccountModal('${acc.id}')" class="no-present text-[#009944] hover:underline font-bold cursor-pointer">Editar</button>
+                                        </div>
+                                        <div class="max-h-24 overflow-y-auto">
+                                            <table class="w-full text-left border-collapse"><tbody>${obsRowsHtml}</tbody></table>
+                                        </div>
+                                    </div>
+                                ` : ''}
+                            </div>
+                        </div>
+
+                        ${renderSlideFooter(pageNum, totalPages, false)}
+                    </section>
+                `);
+
+                // Lámina dedicada de Evidencias Fotográficas
+                if (state.showPhotos && acc.observations.length > 0) {
+                    const photoCards = acc.observations.map((obs, oIdx) =>
+                        obs.photos.map((ph, pIdx) => `
+                            <div onclick="openPhotoUploader('${acc.id}', ${oIdx}, ${pIdx})" class="group relative bg-slate-100 border-2 border-dashed border-slate-300 hover:border-[#009944] rounded-xl overflow-hidden flex flex-col justify-between cursor-pointer transition min-h-[175px]">
+                                ${ph.url
+                                    ? `<img src="${ph.url}" alt="${ph.label}" class="w-full h-36 object-cover">`
+                                    : `<div class="flex-1 flex flex-col items-center justify-center p-4 text-center text-slate-400 group-hover:text-[#009944]">
+                                         <span class="text-xs font-bold">Clic para subir o pegar foto</span>
+                                         <span class="text-[10px] mt-0.5">Ítem ${obs.itemNum} • ${obs.section}</span>
+                                       </div>`
+                                }
+                                <div class="bg-slate-800 text-white px-3 py-1.5 text-[11px] font-bold flex items-center justify-between">
+                                    <span class="truncate">${ph.label || `Evidencia ${pIdx + 1}`}</span>
+                                    <span class="text-[10px] text-amber-300">Ítem ${obs.itemNum}</span>
+                                </div>
+                            </div>
+                        `).join('')
+                    ).join('');
+
+                    rawSlides.push((pageNum, totalPages) => `
+                        <section id="slide-item-${pageNum}" class="slide-aspect justify-between px-9 py-5" style="background-color:#FFFFFF !important;">
+                            <div class="flex items-center justify-between">
+                                <h2 class="text-xl sm:text-2xl font-black uppercase tracking-wide" style="color:${brandGreen} !important;">
+                                    EVIDENCIAS FOTOGRÁFICAS – <span class="text-[#F37021]">${acc.name}</span>
+                                </h2>
+                                <span class="text-xs font-bold text-slate-400">${displayPeriodo}</span>
+                            </div>
+
+                            <div class="flex-1 py-3 flex flex-col justify-between gap-3 overflow-hidden">
+                                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 my-auto">${photoCards}</div>
+                                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="text-white text-[11px] font-bold uppercase" style="background-color:${brandGreen} !important;">
+                                                <th class="py-1.5 px-3">Sección</th>
+                                                <th class="py-1.5 px-2 text-center">Ítem</th>
+                                                <th class="py-1.5 px-3">Requisito</th>
+                                                <th class="py-1.5 px-2 text-center">Calif.</th>
+                                                <th class="py-1.5 px-3">Detalle de Evidencia</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>${obsRowsHtml}</tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            ${renderSlideFooter(pageNum, totalPages, false)}
+                        </section>
+                    `);
+                }
+            });
+
+            // 5. LÁMINA DE CIERRE
+            if (state.showEnd) {
+                rawSlides.push((pageNum, totalPages) => `
+                    <section id="slide-item-${pageNum}" class="slide-aspect text-white justify-between" style="background-color:${brandGreen} !important;">
+                        <div class="h-2 w-full" style="background-color:#F37021 !important;"></div>
+                        <div class="flex-1 flex flex-col items-center justify-center text-center px-8 space-y-6">
+                            <div class="bg-white px-6 py-3 rounded-2xl font-black text-3xl tracking-wider shadow-xl" style="color:${brandGreen} !important;">
+                                <span class="text-white px-2.5 py-0.5 rounded mr-1.5 text-2xl" style="background-color:#F37021 !important;">R</span>RANSA
+                            </div>
+                            <h2 class="text-4xl sm:text-6xl font-black tracking-tight uppercase text-white">GRACIAS</h2>
+                            <p class="text-sm sm:text-base text-emerald-100 max-w-md">
+                                Comprometidos con la excelencia operativa y el cumplimiento de las Buenas Prácticas de Distribución y Transporte.
+                            </p>
+                        </div>
+                        <div class="px-8 py-2.5 flex items-center justify-between" style="background-color:#006837 !important;">
+                            <span class="text-[11px] text-emerald-100">${state.operacion} • ${displayPeriodo} • Elaborado por el Ing. Alfredo Guillermo Mendoza Condezo</span>
+                            ${renderSlideFooter(pageNum, totalPages, true)}
+                        </div>
+                    </section>
+                `);
+            }
+
+            const total = rawSlides.length;
+            state.totalSlides = total;
+            container.innerHTML = rawSlides.map((renderFn, idx) => renderFn(idx + 1, total)).join('');
+
+            const badge = document.getElementById('total-slides-badge');
+            if (badge) badge.textContent = total;
+            updateCurrentPageOnScroll();
+        }
+
+        function updateCurrentPageOnScroll() {
+            const total = state.totalSlides || 0;
+            const counterEl = document.getElementById('header-simple-counter');
+            if (!counterEl) return;
+
+            if (total === 0) {
+                counterEl.textContent = '0 / 0';
+                return;
+            }
+
+            const slideEls = Array.from(document.querySelectorAll('.slide-aspect'));
+            const viewportCenter = window.innerHeight * 0.45;
+            let activePage = 1;
+            let minDistance = Infinity;
+
+            slideEls.forEach((el, idx) => {
+                const rect = el.getBoundingClientRect();
+                const slideCenter = rect.top + rect.height / 2;
+                const dist = Math.abs(slideCenter - viewportCenter);
+                if (dist < minDistance) {
+                    minDistance = dist;
+                    activePage = idx + 1;
+                }
+            });
+
+            counterEl.textContent = `${activePage} / ${total}`;
+        }
+
+        window.addEventListener('scroll', updateCurrentPageOnScroll, { passive: true });
+
+        // =========================================================================
+        // MODO PRESENTACIÓN PANTALLA COMPLETA
+        // =========================================================================
+        function startPresentation() {
+            const slides = document.querySelectorAll('.slide-aspect');
+            if (!slides.length) {
+                showToast('No hay láminas para presentar.', 'error');
+                return;
+            }
+            state.currentSlide = 0;
+            document.body.classList.add('presentation-mode');
+            document.getElementById('presentation-nav').classList.remove('hidden');
+            updatePresentationSlide();
+        }
+
+        function updatePresentationSlide() {
+            const slides = document.querySelectorAll('.slide-aspect');
+            slides.forEach((s, idx) => s.classList.toggle('active-slide', idx === state.currentSlide));
+            document.getElementById('presentation-counter').textContent = `${state.currentSlide + 1} / ${slides.length}`;
+        }
+
+        function nextSlide() {
+            const slides = document.querySelectorAll('.slide-aspect');
+            if (state.currentSlide < slides.length - 1) {
+                state.currentSlide++;
+                updatePresentationSlide();
+            }
+        }
+
+        function prevSlide() {
+            if (state.currentSlide > 0) {
+                state.currentSlide--;
+                updatePresentationSlide();
+            }
+        }
+
+        function exitPresentation() {
+            document.body.classList.remove('presentation-mode');
+            document.getElementById('presentation-nav').classList.add('hidden');
+            document.querySelectorAll('.slide-aspect').forEach(s => s.classList.remove('active-slide'));
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (!document.body.classList.contains('presentation-mode')) return;
+            if (e.key === 'ArrowRight' || e.key === ' ') nextSlide();
+            if (e.key === 'ArrowLeft') prevSlide();
+            if (e.key === 'Escape') exitPresentation();
+        });
+
+        // =========================================================================
+        // EXPORTACIÓN A POWERPOINT (.PPTX) 13.333 x 7.5 INCHES FIEL A RANSA
+        // =========================================================================
+        function exportPresentationPPTX() {
+            if (!window.PptxGenJS) {
+                showToast('Librería PPTX aún cargando, intenta en unos segundos.', 'error');
+                return;
+            }
+            const pptx = new window.PptxGenJS();
+            pptx.defineLayout({ name: 'WIDE_16x9', width: 13.333, height: 7.5 });
+            pptx.layout = 'WIDE_16x9';
+
+            const displayPeriodo = getDisplayPeriodo();
+            const brandHex = (state.primaryColor || '#009944').replace('#', '').toUpperCase();
+
+            let totalSlidesCount = 0;
+            if (state.showCover) totalSlidesCount++;
+            if (state.showComp) totalSlidesCount++;
+            if (state.showDivider) totalSlidesCount++;
+            state.accounts.forEach(acc => {
+                totalSlidesCount++;
+                if (state.showPhotos && acc.observations.length > 0) totalSlidesCount++;
+            });
+            if (state.showEnd) totalSlidesCount++;
+            let currentPageNum = 0;
+
+            const addRansaSlideFooter = (slide, dark = false) => {
+                currentPageNum++;
+                slide.addText(`${currentPageNum} / ${totalSlidesCount}`, {
+                    x: 10.65, y: 6.95, w: 0.95, h: 0.3,
+                    fontSize: 10, bold: true, color: dark ? 'E2E8F0' : '64748B', align: 'right'
+                });
+                slide.addText('R', {
+                    x: 11.72, y: 6.95, w: 0.3, h: 0.3,
+                    fill: { color: 'F37021' }, color: 'FFFFFF', bold: true, fontSize: 11, align: 'center'
+                });
+                slide.addText('RANSA', {
+                    x: 12.06, y: 6.95, w: 0.95, h: 0.3,
+                    color: dark ? 'FFFFFF' : brandHex, bold: true, fontSize: 13
+                });
+            };
+
+            // 1. Portada
+            if (state.showCover) {
+                const s1 = pptx.addSlide();
+                const avg = state.accounts.length
+                    ? (state.accounts.reduce((s, a) => s + a.totalScore, 0) / state.accounts.length).toFixed(2)
+                    : '0.00';
+                s1.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: 13.333, h: 0.16, fill: { color: brandHex } });
+                s1.addText('R  RANSA', { x: 0.9, y: 0.75, w: 2.5, h: 0.65, fill: { color: brandHex }, color: 'FFFFFF', bold: true, fontSize: 22, align: 'center' });
+                s1.addText('RESULTADOS DE\nINSPECCIÓN DE BPDT', { x: 0.9, y: 1.9, w: 7.4, h: 1.9, fontSize: 40, bold: true, color: '1E293B' });
+                s1.addText(`PERIODO ${displayPeriodo}`, { x: 0.9, y: 4.05, w: 7.5, h: 0.55, fontSize: 20, bold: true, color: 'F37021' });
+                s1.addText(`Operación: ${state.operacion}  |  Meta: ${state.meta}%  |  Cuentas Evaluadas: ${state.accounts.length}`, { x: 0.9, y: 4.8, w: 7.5, h: 0.4, fontSize: 12, color: '475569' });
+
+                s1.addShape(pptx.ShapeType.roundRect, { x: 8.9, y: 1.15, w: 3.5, h: 4.9, fill: { color: brandHex } });
+                s1.addText('BPDT', { x: 9.0, y: 2.55, w: 3.3, h: 0.85, fontSize: 42, bold: true, color: 'FFFFFF', align: 'center' });
+                s1.addText('Buenas Prácticas de Distribución y Transporte', { x: 9.1, y: 3.45, w: 3.1, h: 0.6, fontSize: 11, color: 'D1FAE5', align: 'center' });
+                s1.addText(`Promedio: ${avg}%`, { x: 9.2, y: 5.1, w: 2.9, h: 0.55, fill: { color: '006837' }, color: 'FDE047', bold: true, fontSize: 15, align: 'center' });
+                addRansaSlideFooter(s1, false);
+            }
+
+            // 2. Comparativo por Distribución Secos
+            if (state.showComp) {
+                const s2 = pptx.addSlide();
+                s2.addText(`COMPARATIVO POR ${state.operacion}`, { x: 0.7, y: 0.35, w: 11.933, h: 0.55, fontSize: 26, bold: true, color: brandHex, align: 'center' });
+                s2.addText(displayPeriodo, { x: 0.7, y: 0.92, w: 11.933, h: 0.45, fontSize: 22, bold: true, color: 'F37021', align: 'center' });
+
+                s2.addText('% BPA Bimestral Año por Cuenta', {
+                    x: 1.0, y: 1.55, w: 11.333, h: 0.44,
+                    fill: { color: brandHex }, color: 'FFFFFF', bold: true, fontSize: 14
+                });
+
+                s2.addShape(pptx.ShapeType.ellipse, { x: 1.05, y: 2.15, w: 0.2, h: 0.2, fill: { color: brandHex } });
+                s2.addText('% BPA Mensual', { x: 1.32, y: 2.1, w: 1.8, h: 0.28, fontSize: 11, bold: true, color: '475569' });
+                s2.addShape(pptx.ShapeType.ellipse, { x: 3.3, y: 2.15, w: 0.2, h: 0.2, fill: { color: 'F37021' } });
+                s2.addText('% Meta', { x: 3.57, y: 2.1, w: 1.4, h: 0.28, fontSize: 11, bold: true, color: '475569' });
+
+                const chartBaseY = 6.25;
+                const chartMaxH = 3.25;
+                s2.addText('100 %', { x: 0.85, y: chartBaseY - chartMaxH - 0.14, w: 0.8, h: 0.26, fontSize: 10, color: '64748B', align: 'right' });
+                s2.addShape(pptx.ShapeType.line, { x: 1.75, y: chartBaseY - chartMaxH, w: 10.4, h: 0, line: { color: 'CBD5E1', dashType: 'dot', width: 1 } });
+
+                s2.addText('50 %', { x: 0.85, y: chartBaseY - (chartMaxH / 2) - 0.14, w: 0.8, h: 0.26, fontSize: 10, color: '64748B', align: 'right' });
+                s2.addShape(pptx.ShapeType.line, { x: 1.75, y: chartBaseY - (chartMaxH / 2), w: 10.4, h: 0, line: { color: 'CBD5E1', dashType: 'dot', width: 1 } });
+
+                s2.addText('0 %', { x: 0.85, y: chartBaseY - 0.14, w: 0.8, h: 0.26, fontSize: 10, color: '64748B', align: 'right' });
+                s2.addShape(pptx.ShapeType.line, { x: 1.75, y: chartBaseY, w: 10.4, h: 0, line: { color: '94A3B8', width: 1 } });
+
+                if (state.accounts.length > 0) {
+                    const slotW = 10.1 / state.accounts.length;
+                    const barW = Math.min(1.4, slotW * 0.62);
+
+                    state.accounts.forEach((acc, i) => {
+                        const centerX = 1.9 + i * slotW + slotW / 2;
+                        const barX = centerX - barW / 2;
+                        const barH = (Math.min(Math.max(acc.totalScore, 2), 100) / 100) * chartMaxH;
+                        const barY = chartBaseY - barH;
+                        const passed = acc.totalScore >= state.meta;
+
+                        s2.addText(`${state.meta} %`, {
+                            x: barX + (barW - 0.9) / 2, y: barY - 0.42, w: 0.9, h: 0.32,
+                            fill: { color: 'FAD7A0' }, color: '334155', bold: true, fontSize: 10, align: 'center'
+                        });
+
+                        s2.addShape(pptx.ShapeType.rect, {
+                            x: barX, y: barY, w: barW, h: barH,
+                            fill: { color: passed ? brandHex : 'DC2626' }
+                        });
+
+                        s2.addText(`${acc.totalScore.toFixed(2)}%`, {
+                            x: barX + 0.08, y: barY + 0.18, w: barW - 0.16, h: 0.34,
+                            fill: { color: 'FFFFFF' }, color: '1E293B', bold: true, fontSize: 10, align: 'center'
+                        });
+
+                        s2.addText(acc.code, {
+                            x: centerX - slotW / 2, y: chartBaseY + 0.1, w: slotW, h: 0.34,
+                            fontSize: 11, bold: true, color: '475569', align: 'center'
+                        });
+                    });
+
+                    const metaY = chartBaseY - (Math.min(state.meta, 100) / 100) * chartMaxH;
+                    s2.addShape(pptx.ShapeType.line, {
+                        x: 2.1, y: metaY, w: 9.7, h: 0,
+                        line: { color: 'F37021', width: 3.5 }
+                    });
+                }
+
+                addRansaSlideFooter(s2, false);
+            }
+
+            // 3. Carátula de sección (Fondo verde sólido + cinta flecha blanca + texto RANSA blanco)
+            if (state.showDivider) {
+                const s3 = pptx.addSlide();
+                s3.background = { color: brandHex };
+                s3.addText(`RESULTADOS DE\n${state.operacion}`, { x: 1.1, y: 2.1, w: 11.1, h: 1.8, fontSize: 40, bold: true, color: 'FFFFFF' });
+                s3.addShape(pptx.ShapeType.homePlate, {
+                    x: 1.1, y: 4.15, w: 10.6, h: 0.72,
+                    fill: { color: 'FFFFFF' }, line: { color: 'FFFFFF', width: 0 }
+                });
+                s3.addText(formatSpanishNames(state.accounts.map(a => a.name)), {
+                    x: 1.35, y: 4.2, w: 10.0, h: 0.62,
+                    color: 'F37021', bold: true, fontSize: 18, valign: 'middle'
+                });
+                addRansaSlideFooter(s3, true);
+            }
+
+            // 4. Individuales + Evidencias Fotográficas por cada cuenta
+            state.accounts.forEach(acc => {
+                const sAcc = pptx.addSlide();
+                const passed = acc.totalScore >= state.meta;
+
+                sAcc.addText([
+                    { text: 'RESULTADOS – ', options: { color: brandHex, bold: true } },
+                    { text: acc.name, options: { color: 'F37021', bold: true } }
+                ], { x: 0.7, y: 0.35, w: 11.9, h: 0.55, fontSize: 26 });
+
+                sAcc.addText('% BPA Bimestral Año por Almacén', {
+                    x: 0.7, y: 1.05, w: 4.9, h: 0.42,
+                    fill: { color: brandHex }, color: 'FFFFFF', bold: true, fontSize: 12
+                });
+
+                const indBaseY = 4.55;
+                const indMaxH = 2.35;
+                const indBarH = (Math.min(acc.totalScore, 100) / 100) * indMaxH;
+                const indBarY = indBaseY - indBarH;
+
+                sAcc.addText('100 %', { x: 0.7, y: indBaseY - indMaxH - 0.12, w: 0.7, h: 0.24, fontSize: 9, color: '64748B', align: 'right' });
+                sAcc.addShape(pptx.ShapeType.line, { x: 1.48, y: indBaseY - indMaxH, w: 3.3, h: 0, line: { color: 'CBD5E1', dashType: 'dot', width: 1 } });
+                sAcc.addText('50 %', { x: 0.7, y: indBaseY - indMaxH / 2 - 0.12, w: 0.7, h: 0.24, fontSize: 9, color: '64748B', align: 'right' });
+                sAcc.addShape(pptx.ShapeType.line, { x: 1.48, y: indBaseY - indMaxH / 2, w: 3.3, h: 0, line: { color: 'CBD5E1', dashType: 'dot', width: 1 } });
+                sAcc.addText('0 %', { x: 0.7, y: indBaseY - 0.12, w: 0.7, h: 0.24, fontSize: 9, color: '64748B', align: 'right' });
+                sAcc.addShape(pptx.ShapeType.line, { x: 1.48, y: indBaseY, w: 3.3, h: 0, line: { color: '94A3B8', width: 1 } });
+
+                sAcc.addText(`${state.meta} %`, {
+                    x: 2.65, y: indBarY - 0.38, w: 0.9, h: 0.28,
+                    fill: { color: 'FAD7A0' }, color: '334155', bold: true, fontSize: 9, align: 'center'
+                });
+                sAcc.addShape(pptx.ShapeType.rect, {
+                    x: 2.5, y: indBarY, w: 1.2, h: indBarH,
+                    fill: { color: passed ? brandHex : 'DC2626' }
+                });
+                sAcc.addText(`${acc.totalScore.toFixed(2)} %`, {
+                    x: 2.56, y: indBarY + 0.14, w: 1.08, h: 0.3,
+                    fill: { color: 'FFFFFF' }, color: '1E293B', bold: true, fontSize: 9, align: 'center'
+                });
+
+                const indMetaY = indBaseY - (Math.min(state.meta, 100) / 100) * indMaxH;
+                sAcc.addShape(pptx.ShapeType.line, {
+                    x: 1.75, y: indMetaY, w: 2.85, h: 0,
+                    line: { color: 'DC2626', width: 3, endArrowType: 'triangle' }
+                });
+                sAcc.addText('META', { x: 4.68, y: indMetaY - 0.14, w: 0.85, h: 0.28, fontSize: 10, bold: true, color: '1D4ED8' });
+
+                sAcc.addText(state.barLabel, { x: 1.7, y: indBaseY + 0.08, w: 2.8, h: 0.28, fontSize: 10, color: '475569', align: 'center' });
+                sAcc.addText(passed ? state.goalText : state.noGoalText, {
+                    x: 0.7, y: 5.05, w: 4.9, h: 0.48,
+                    fill: { color: passed ? 'FFF200' : 'FEE2E2' },
+                    color: passed ? brandHex : 'B91C1C', bold: true, fontSize: 14, align: 'center'
+                });
+
+                sAcc.addText(`BPA Detalle Mes Actual en %   (${acc.pointsObtained}/${acc.pointsTotal})`, {
+                    x: 5.95, y: 1.05, w: 6.65, h: 0.42,
+                    fill: { color: brandHex }, color: 'FFFFFF', bold: true, fontSize: 12
+                });
+
+                const secItems = [
+                    { name: '%Documentación', val: acc.sections.documentacion, color: '006837' },
+                    { name: '%Infraestructura interna', val: acc.sections.infraestructura, color: brandHex },
+                    { name: '%Orden y limpieza', val: acc.sections.ordenLimpieza, color: '22C55E' },
+                    { name: '%Personal', val: acc.sections.personal, color: 'F59E0B' },
+                    { name: '%Alm de productos', val: acc.sections.almacenamiento, color: 'FCD34D' }
+                ];
+
+                sAcc.addText(acc.code, { x: 5.95, y: 2.3, w: 1.25, h: 0.35, fontSize: 10, bold: true, color: '334155' });
+                secItems.forEach((sec, sIdx) => {
+                    const rowY = 1.72 + sIdx * 0.42;
+                    const wBar = (Math.min(sec.val, 100) / 100) * 2.85;
+                    sAcc.addShape(pptx.ShapeType.rect, { x: 7.3, y: rowY, w: Math.max(wBar, 0.06), h: 0.28, fill: { color: sec.color } });
+                    sAcc.addText(`${sec.val.toFixed(2)}%`, { x: 10.22, y: rowY - 0.02, w: 0.8, h: 0.3, fontSize: 9, bold: true, color: '334155' });
+                    sAcc.addShape(pptx.ShapeType.ellipse, { x: 11.08, y: rowY + 0.06, w: 0.15, h: 0.15, fill: { color: sec.color } });
+                    sAcc.addText(sec.name, { x: 11.28, y: rowY - 0.02, w: 1.45, h: 0.3, fontSize: 8.5, color: '475569' });
+                });
+
+                if (state.showObs && acc.observations.length > 0) {
+                    const rows = [
+                        [{ text: 'Sección', options: { bold: true, fill: brandHex, color: 'FFFFFF' } },
+                         { text: 'Ítem', options: { bold: true, fill: brandHex, color: 'FFFFFF' } },
+                         { text: 'Observación', options: { bold: true, fill: brandHex, color: 'FFFFFF' } }]
+                    ];
+                    acc.observations.forEach(o => {
+                        rows.push([o.section, o.itemNum, o.detail]);
+                    });
+                    sAcc.addTable(rows, { x: 5.95, y: 4.15, w: 6.65, fontSize: 9, border: { pt: 0.5, color: 'CBD5E1' } });
+                }
+
+                addRansaSlideFooter(sAcc, false);
+
+                // Lámina de Evidencias Fotográficas
+                if (state.showPhotos && acc.observations.length > 0) {
+                    const sPhoto = pptx.addSlide();
+                    sPhoto.addText([
+                        { text: 'EVIDENCIAS FOTOGRÁFICAS – ', options: { color: brandHex, bold: true } },
+                        { text: acc.name, options: { color: 'F37021', bold: true } }
+                    ], { x: 0.7, y: 0.35, w: 11.9, h: 0.55, fontSize: 24 });
+
+                    const allPhotos = [];
+                    acc.observations.forEach(o => o.photos.forEach(p => allPhotos.push({ ...p, itemNum: o.itemNum })));
+                    const showList = allPhotos.slice(0, 4);
+
+                    if (showList.length > 0) {
+                        const cardW = 11.9 / Math.max(showList.length, 2) - 0.2;
+                        showList.forEach((ph, pIdx) => {
+                            const px = 0.7 + pIdx * (cardW + 0.2);
+                            sPhoto.addShape(pptx.ShapeType.rect, {
+                                x: px, y: 1.1, w: cardW, h: 2.75,
+                                fill: { color: 'F1F5F9' }, line: { color: 'CBD5E1', width: 1 }
+                            });
+                            if (ph.url && ph.url.startsWith('data:image')) {
+                                sPhoto.addImage({ data: ph.url, x: px + 0.08, y: 1.18, w: cardW - 0.16, h: 2.15 });
+                            } else {
+                                sPhoto.addText('Sin imagen adjunta', {
+                                    x: px + 0.08, y: 2.0, w: cardW - 0.16, h: 0.45,
+                                    fontSize: 10, color: '94A3B8', align: 'center'
+                                });
+                            }
+                            sPhoto.addText(`${ph.label} (Ítem ${ph.itemNum})`, {
+                                x: px, y: 3.45, w: cardW, h: 0.4,
+                                fill: { color: '1E293B' }, color: 'FFFFFF', bold: true, fontSize: 9.5, align: 'center'
+                            });
+                        });
+                    }
+
+                    const obsTable = [
+                        [{ text: 'Sección', options: { bold: true, fill: brandHex, color: 'FFFFFF' } },
+                         { text: 'Ítem', options: { bold: true, fill: brandHex, color: 'FFFFFF' } },
+                         { text: 'Requisito', options: { bold: true, fill: brandHex, color: 'FFFFFF' } },
+                         { text: 'Calif.', options: { bold: true, fill: brandHex, color: 'FFFFFF' } },
+                         { text: 'Detalle de Evidencia', options: { bold: true, fill: brandHex, color: 'FFFFFF' } }]
+                    ];
+                    acc.observations.forEach(o => {
+                        obsTable.push([o.section, o.itemNum, o.criterion, String(o.score), o.detail]);
+                    });
+                    sPhoto.addTable(obsTable, {
+                        x: 0.7, y: 4.15, w: 11.9, fontSize: 9,
+                        colW: [2.0, 0.75, 3.65, 0.8, 4.7],
+                        border: { pt: 0.5, color: 'CBD5E1' }
+                    });
+
+                    addRansaSlideFooter(sPhoto, false);
+                }
+            });
+
+            // 5. Lámina Final GRACIAS
+            if (state.showEnd) {
+                const sEnd = pptx.addSlide();
+                sEnd.background = { color: brandHex };
+                sEnd.addText('R  RANSA', { x: 5.2, y: 1.85, w: 2.933, h: 0.75, fill: { color: 'FFFFFF' }, color: brandHex, bold: true, fontSize: 24, align: 'center' });
+                sEnd.addText('GRACIAS', { x: 1.5, y: 3.0, w: 10.333, h: 1.1, fontSize: 52, bold: true, color: 'FFFFFF', align: 'center' });
+                sEnd.addText('Comprometidos con la excelencia operativa y el cumplimiento de las Buenas Prácticas de Distribución y Transporte.', {
+                    x: 2.0, y: 4.35, w: 9.333, h: 0.7, fontSize: 13, color: 'D1FAE5', align: 'center'
+                });
+                addRansaSlideFooter(sEnd, true);
+            }
+
+            pptx.writeFile({ fileName: `Resultados_BPDT_RANSA_${state.periodoCode}.pptx` });
+            showToast(`PowerPoint (.pptx) generado con ${totalSlidesCount} diapositivas.`);
+        }
+
+        // =========================================================================
+        // INICIALIZACIÓN INMEDIATA
+        // =========================================================================
+        function initApp() {
+            syncPeriodoSelectLabels();
+            updateApiKeyBadge();
+            renderAccountsList();
+            renderSlides();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initApp);
+        } else {
+            initApp();
+        }
+    </script>
+</body>
+</html>
